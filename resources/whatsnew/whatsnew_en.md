@@ -32,6 +32,15 @@
 - The heading hierarchy is shown as is. The button is disabled for documents
   without headings, and while the source view is on.
 
+### Markdown viewer: source and side-by-side views
+
+- The toolbar's view-mode combo box switches between the rendered view, the raw Markdown source,
+  and both side by side (source on the left, rendered on the right).
+- Cmd+Shift+S (Ctrl+Shift+S on Windows / Linux) cycles rendered → source → both.
+  It can be changed in the key bindings settings.
+- In the side-by-side view, both panes scroll together. Search works on the rendered
+  side, and the table of contents is available only in the rendered view.
+
 ### Zoom in every viewer
 
 - The text, Markdown, CSV and binary viewers can now zoom. Use the zoom box on the

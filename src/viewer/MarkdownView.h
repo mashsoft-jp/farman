@@ -11,6 +11,8 @@
 class QLabel;
 class QComboBox;
 class QLineEdit;
+class QPlainTextEdit;
+class QActionGroup;
 class QSplitter;
 class QTextBrowser;
 class QToolBar;
@@ -30,7 +32,7 @@ namespace Farman {
 //   - 相対パス画像 (`![alt](path)`) は Markdown ファイルのディレクトリを
 //     setSearchPaths でベースに設定して解決する
 //   - 目次サイドバー (見出し一覧。ツールバーのボタンで開閉、クリックでジャンプ)
-//   - ツールバー「ソース表示」トグルで、整形 / 生 Markdown を切り替え可能
+//   - ツールバーの 3 ボタンで、整形 / ソース / 両方 (左右分割) を切り替え可能
 class MarkdownView : public QWidget {
   Q_OBJECT
 public:
@@ -71,7 +73,6 @@ protected:
   bool eventFilter(QObject* watched, QEvent* event) override;
 
 private slots:
-  void onToggleRawSource(bool rawSource);
   void findNext();
   void findPrevious();
   void focusFindInput();
@@ -81,6 +82,9 @@ private slots:
 private:
   void setupUi();
   void dispatchViewerCommand(const QString& commandId);
+  enum class ViewMode { Rendered, Source, Both };
+  void setViewMode(ViewMode mode);
+  void cycleViewMode();
   void zoomBy(int direction);
   void setZoomPercent(int percent);
   // 本体 (キーバインド設定) から push されるショートカット割り当てを保持する
@@ -90,14 +94,14 @@ private:
   ViewerShortcutMap m_shortcuts;
   // フォント / 本文文字色 / 背景色 (テーマ依存設定) をビューアに適用する。
   void applyViewerAppearance();
-  void renderCurrent();  // m_text を m_rawSource フラグで整形 or 生表示する
+  void renderCurrent();  // m_text を表示モードに応じて整形 or 生表示する
   void findInDirection(bool backward);
   void refreshMatchHighlights();
   // 整形表示のドキュメントから見出しを拾って目次ツリーを作り直す。
   void rebuildToc();
 
   QToolBar*     m_toolbar      = nullptr;
-  QToolButton*  m_rawSourceButton = nullptr;
+  QComboBox*    m_viewModeCombo   = nullptr;
   QToolButton*  m_tocButton       = nullptr;
   QComboBox*    m_zoomCombo      = nullptr;
   QToolButton*  m_zoomOutButton   = nullptr;
@@ -110,6 +114,7 @@ private:
   QSplitter*    m_splitter   = nullptr;
   QTreeWidget*  m_tocTree    = nullptr;
   bool          m_tocSized   = false;  // 初回表示で幅を決めたか
+  QPlainTextEdit* m_sourcePane  = nullptr;  // 「両方」表示のときだけ出す生ソース (左)
   QTextBrowser* m_browser      = nullptr;
   QLineEdit*    m_findEdit     = nullptr;
   QToolButton*  m_findPrevBtn  = nullptr;
@@ -127,8 +132,12 @@ private:
   // ユーザーが選択中のエンコード (UI 上書き、Settings 由来)。
   QString    m_encoding = QStringLiteral("Auto");
 
-  // false = setMarkdown で整形表示 (デフォルト)、true = setPlainText で生 Markdown 表示
-  bool       m_rawSource = false;
+  // Rendered = setMarkdown で整形表示 (デフォルト)
+  // Source   = m_browser に生 Markdown を表示
+  // Both     = 左に生ソース (m_sourcePane)、右に整形表示 (m_browser)
+  ViewMode   m_viewMode = ViewMode::Rendered;
+  bool       m_syncingScroll = false;
+  bool       rawInBrowser() const { return m_viewMode == ViewMode::Source; }
 };
 
 } // namespace Farman

@@ -19,6 +19,7 @@
 #include <QLineEdit>
 #include <QLocale>
 #include <QPalette>
+#include <QPlainTextEdit>
 #include <QAbstractTextDocumentLayout>
 #include <QScrollBar>
 #include <QSizePolicy>
@@ -83,24 +84,6 @@ void MarkdownView::setupUi() {
   m_toolbar->setIconSize(QSize(20, 20));
   applyToolbarStyle(m_toolbar);
 
-  // 「ソース表示」トグル: ON = 生 Markdown (= テキストエディタ風)、
-  //                      OFF = 整形表示 (= QTextDocument::setMarkdown)。
-  // アイコンは流用が無いので簡易にラベル表示。
-  // 既定の表示モード (Settings → Plugins → Markdown Viewer)。connect 前に
-  // 設定するので slot は走らない。実描画は loadFile → renderCurrent が行う。
-  m_rawSource = Settings::instance().markdownViewerShowSource();
-
-  m_rawSourceButton = new QToolButton(m_toolbar);
-  m_rawSourceButton->setIcon(QIcon(QStringLiteral(":/icons/toolbar/code.svg")));
-  m_rawSourceButton->setCheckable(true);
-  m_rawSourceButton->setChecked(m_rawSource);
-  ViewerHints::tag(m_rawSourceButton, QStringLiteral("viewer.markdown.toggle_source"),
-                   tr("Show raw Markdown source instead of rendered HTML (%1)"));
-  m_rawSourceButton->setFocusPolicy(Qt::StrongFocus);
-  connect(m_rawSourceButton, &QToolButton::toggled,
-          this,              &MarkdownView::onToggleRawSource);
-  m_toolbar->addWidget(m_rawSourceButton);
-
   m_tocButton = new QToolButton(m_toolbar);
   m_tocButton->setIcon(QIcon(QStringLiteral(":/icons/toolbar/list.svg")));
   m_tocButton->setCheckable(true);
@@ -110,6 +93,24 @@ void MarkdownView::setupUi() {
   m_tocButton->setFocusPolicy(Qt::StrongFocus);
   connect(m_tocButton, &QToolButton::toggled, this, &MarkdownView::onTocToggled);
   m_toolbar->addWidget(m_tocButton);
+
+  // 表示モード: 整形 / ソース / 両方 (コンボ)。
+  // 既定の表示モード (Settings → Plugins → Markdown Viewer) は整形 or ソース。
+  // connect 前に設定するので slot は走らない。実描画は loadFile → renderCurrent が行う。
+  m_viewMode = Settings::instance().markdownViewerShowSource() ? ViewMode::Source
+                                                               : ViewMode::Rendered;
+  m_viewModeCombo = new QComboBox(m_toolbar);
+  m_viewModeCombo->addItem(tr("Rendered"), int(ViewMode::Rendered));
+  m_viewModeCombo->addItem(tr("Source"), int(ViewMode::Source));
+  m_viewModeCombo->addItem(tr("Source + Rendered"), int(ViewMode::Both));
+  m_viewModeCombo->setCurrentIndex(int(m_viewMode));
+  ViewerHints::tag(m_viewModeCombo, QStringLiteral("viewer.markdown.toggle_source"),
+                   tr("View mode (cycle: %1)"));
+  m_viewModeCombo->setFocusPolicy(Qt::StrongFocus);
+  connect(m_viewModeCombo, QOverload<int>::of(&QComboBox::activated), this, [this](int i) {
+    setViewMode(ViewMode(m_viewModeCombo->itemData(i).toInt()));
+  });
+  m_toolbar->addWidget(m_viewModeCombo);
 
   // 拡大縮小 (倍率コンボ + 虫眼鏡 +/-)。PDF / 画像ビュアーと同じアイコン。
   m_zoomCombo = ViewerZoom::makeCombo(m_toolbar);
@@ -218,12 +219,34 @@ void MarkdownView::setupUi() {
   connect(m_tocTree, &QTreeWidget::itemActivated, this, &MarkdownView::onTocActivated);
   connect(m_tocTree, &QTreeWidget::itemClicked,   this, &MarkdownView::onTocActivated);
 
+  m_sourcePane = new QPlainTextEdit(m_splitter);
+  m_sourcePane->setReadOnly(true);
+  m_sourcePane->setLineWrapMode(QPlainTextEdit::WidgetWidth);
+  m_sourcePane->setMinimumWidth(160);
+  m_sourcePane->hide();
+  m_sourcePane->installEventFilter(this);
+
   m_browser = new QTextBrowser(m_splitter);
   m_browser->setOpenExternalLinks(true);  // リンクはクリックで OS 既定ブラウザ
   m_browser->setReadOnly(true);
 
   m_splitter->setStretchFactor(0, 0);
   m_splitter->setStretchFactor(1, 1);
+  m_splitter->setStretchFactor(2, 1);
+
+  // 「両方」表示では、スクロール位置 (全体に対する割合) を左右で同期する。
+  // 互いの setValue で往復しないよう、同期中フラグで抑える。
+  auto syncScroll = [this](QScrollBar* from, QScrollBar* to) {
+    connect(from, &QScrollBar::valueChanged, this, [this, from, to](int v) {
+      if (m_syncingScroll || m_viewMode != ViewMode::Both) return;
+      const int fromMax = from->maximum();
+      m_syncingScroll = true;
+      to->setValue(fromMax > 0 ? qRound(double(v) / fromMax * to->maximum()) : 0);
+      m_syncingScroll = false;
+    });
+  };
+  syncScroll(m_sourcePane->verticalScrollBar(), m_browser->verticalScrollBar());
+  syncScroll(m_browser->verticalScrollBar(),    m_sourcePane->verticalScrollBar());
   root->addWidget(m_splitter, /*stretch*/ 1);
 
   setFocusProxy(m_browser);
@@ -273,6 +296,10 @@ void MarkdownView::applyViewerAppearance() {
     pal.setColor(QPalette::Link, link);
   }
   m_browser->setPalette(pal);
+  if (m_sourcePane) {
+    m_sourcePane->setFont(ViewerZoom::zoomedFont(s.markdownViewerFont(), m_zoomPercent));
+    m_sourcePane->setPalette(pal);
+  }
 }
 
 bool MarkdownView::loadFile(const QString& filePath) {
@@ -354,7 +381,11 @@ void MarkdownView::applyPreparedLoad(const PreparedLoad& r) {
 
 void MarkdownView::renderCurrent() {
   if (!m_browser) return;
-  if (m_rawSource) {
+  if (m_sourcePane) {
+    m_sourcePane->setPlainText(m_viewMode == ViewMode::Both ? m_text : QString());
+    m_sourcePane->setVisible(m_viewMode == ViewMode::Both);
+  }
+  if (rawInBrowser()) {
     m_browser->setPlainText(m_text);
     // 整形表示 (setMarkdown) の直後だと、先頭ブロックの見出し書式 (太字 / 大きい
     // 文字 / headingLevel) が setPlainText の文字にも引き継がれてしまう。生ソース表示
@@ -382,8 +413,9 @@ void MarkdownView::rebuildToc() {
   if (!m_tocTree || !m_browser) return;
   m_tocTree->clear();
 
-  // 整形表示のときだけ見出しを拾う (生ソース表示は plain text で見出し情報が無い)。
-  if (!m_rawSource) {
+  // 整形表示 (単独) のときだけ見出しを拾う。ソース表示は見出し情報が無く、
+  // 両方表示は目次ジャンプとソース側がずれるので対象外にする。
+  if (m_viewMode == ViewMode::Rendered) {
     // 階層は見出しレベルの上がり下がりで組む。h1 を飛ばして h2 から始まる文書や
     // h2 → h4 のような飛びがあっても、直近の「より浅い見出し」の子にする。
     QList<QTreeWidgetItem*> stack;
@@ -409,7 +441,7 @@ void MarkdownView::rebuildToc() {
 
   const bool has = m_tocTree->topLevelItemCount() > 0;
   if (m_tocButton) {
-    // 使えなくなるとき (見出し無し / 生ソース表示) は、開いているパネルも畳む。
+    // 使えなくなるとき (見出し無し / 整形単独以外) は、開いているパネルも畳む。
     if (!has && m_tocButton->isChecked()) m_tocButton->setChecked(false);
     m_tocButton->setEnabled(has);
   }
@@ -448,9 +480,25 @@ void MarkdownView::onTocActivated(QTreeWidgetItem* item) {
   m_browser->setTextCursor(c);
 }
 
-void MarkdownView::onToggleRawSource(bool rawSource) {
-  m_rawSource = rawSource;
+void MarkdownView::setViewMode(ViewMode mode) {
+  if (m_viewModeCombo) m_viewModeCombo->setCurrentIndex(int(mode));
+  if (m_viewMode == mode) return;
+  m_viewMode = mode;
   renderCurrent();
+  if (mode == ViewMode::Both && m_splitter && m_sourcePane) {
+    // 目次が開いていればそれを除いた幅を、ソースと整形で半々にする。
+    const int toc   = m_tocTree && m_tocTree->isVisible() ? m_tocTree->width() : 0;
+    const int rest  = qMax(0, m_splitter->width() - toc);
+    m_splitter->setSizes({toc, rest / 2, rest - rest / 2});
+  }
+}
+
+void MarkdownView::cycleViewMode() {
+  switch (m_viewMode) {
+    case ViewMode::Rendered: setViewMode(ViewMode::Source);   break;
+    case ViewMode::Source:   setViewMode(ViewMode::Both);     break;
+    case ViewMode::Both:     setViewMode(ViewMode::Rendered); break;
+  }
 }
 
 void MarkdownView::clearContent() {
@@ -463,6 +511,7 @@ void MarkdownView::clearContent() {
     m_browser->setExtraSelections({});
     m_browser->clear();
   }
+  if (m_sourcePane) m_sourcePane->clear();
   rebuildToc();
   if (m_findEdit)   m_findEdit->clear();
   if (m_findStatus) m_findStatus->clear();
@@ -608,7 +657,7 @@ void MarkdownView::dispatchViewerCommand(const QString& cmd) {
   if (cmd == QLatin1String("viewer.markdown.find_focus")) {
     focusFindInput();
   } else if (cmd == QLatin1String("viewer.markdown.toggle_source")) {
-    if (m_rawSourceButton) m_rawSourceButton->toggle();
+    cycleViewMode();
   } else if (cmd == QLatin1String("viewer.markdown.toggle_toc")) {
     if (m_tocButton && m_tocButton->isEnabled()) m_tocButton->toggle();
   } else if (cmd == QLatin1String("viewer.markdown.zoom_in")) {

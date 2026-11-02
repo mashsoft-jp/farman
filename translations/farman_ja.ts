@@ -6771,15 +6771,16 @@ Stop it and exit farman?</source>
 <context>
     <name>Farman::MarkdownView</name>
     <message>
+        <location filename="../src/viewer/MarkdownView.cpp" line="106"/>
         <source>Source</source>
-        <translation type="vanished">ソース</translation>
+        <translation>ソース</translation>
     </message>
     <message>
         <source>Show raw Markdown source (off = rendered HTML)</source>
         <translation type="vanished">生の Markdown ソースを表示 (オフ = 整形表示)</translation>
     </message>
     <message>
-        <location filename="../src/viewer/MarkdownView.cpp" line="142"/>
+        <location filename="../src/viewer/MarkdownView.cpp" line="146"/>
         <source>Find:</source>
         <translation>検索:</translation>
     </message>
@@ -6788,13 +6789,13 @@ Stop it and exit farman?</source>
         <translation type="vanished">検索 (%1):</translation>
     </message>
     <message>
-        <location filename="../src/viewer/MarkdownView.cpp" line="149"/>
+        <location filename="../src/viewer/MarkdownView.cpp" line="153"/>
         <source>Search text  (%1)</source>
         <translation>検索する文字列  (%1)</translation>
     </message>
     <message>
-        <location filename="../src/viewer/MarkdownView.cpp" line="144"/>
-        <location filename="../src/viewer/MarkdownView.cpp" line="151"/>
+        <location filename="../src/viewer/MarkdownView.cpp" line="148"/>
+        <location filename="../src/viewer/MarkdownView.cpp" line="155"/>
         <source>Search text in this Markdown (%1)</source>
         <translation>この Markdown 内のテキストを検索 (%1)</translation>
     </message>
@@ -6803,12 +6804,12 @@ Stop it and exit farman?</source>
         <translation type="vanished">Markdown のソースを表示（オフ = HTML レンダリング）。ショートカット: %1。</translation>
     </message>
     <message>
-        <location filename="../src/viewer/MarkdownView.cpp" line="161"/>
+        <location filename="../src/viewer/MarkdownView.cpp" line="165"/>
         <source>Previous match (Shift+Enter)</source>
         <translation>前のマッチへ (Shift+Enter)</translation>
     </message>
     <message>
-        <location filename="../src/viewer/MarkdownView.cpp" line="169"/>
+        <location filename="../src/viewer/MarkdownView.cpp" line="173"/>
         <source>Next match (Enter)</source>
         <translation>次のマッチへ (Enter)</translation>
     </message>
@@ -6821,56 +6822,82 @@ Stop it and exit farman?</source>
         <translation type="vanished">大文字小文字を区別して検索</translation>
     </message>
     <message>
-        <location filename="../src/viewer/MarkdownView.cpp" line="98"/>
         <source>Show raw Markdown source instead of rendered HTML (%1)</source>
-        <translation>レンダリング HTML ではなく Markdown ソースを表示 (%1)</translation>
+        <translation type="vanished">レンダリング HTML ではなく Markdown ソースを表示 (%1)</translation>
     </message>
     <message>
         <source>Contents</source>
         <translation type="vanished">目次</translation>
     </message>
     <message>
-        <location filename="../src/viewer/MarkdownView.cpp" line="109"/>
+        <source>Show rendered Markdown (%1)</source>
+        <translation type="vanished">整形表示 (%1)</translation>
+    </message>
+    <message>
+        <source>Show raw Markdown source (%1)</source>
+        <translation type="vanished">Markdown ソースを表示 (%1)</translation>
+    </message>
+    <message>
+        <source>Show source and rendered side by side (%1)</source>
+        <translation type="vanished">ソースと整形表示を左右に並べて表示 (%1)</translation>
+    </message>
+    <message>
+        <location filename="../src/viewer/MarkdownView.cpp" line="92"/>
         <source>Show the table of contents sidebar (%1)</source>
         <translation>目次サイドバーを表示 (%1)</translation>
     </message>
     <message>
-        <location filename="../src/viewer/MarkdownView.cpp" line="116"/>
+        <location filename="../src/viewer/MarkdownView.cpp" line="104"/>
+        <source>Rendered</source>
+        <translation>整形</translation>
+    </message>
+    <message>
+        <location filename="../src/viewer/MarkdownView.cpp" line="108"/>
+        <source>Source + Rendered</source>
+        <translation>ソース + 整形</translation>
+    </message>
+    <message>
+        <location filename="../src/viewer/MarkdownView.cpp" line="111"/>
+        <source>View mode (cycle: %1)</source>
+        <translation>表示モード (切り替え: %1)</translation>
+    </message>
+    <message>
+        <location filename="../src/viewer/MarkdownView.cpp" line="120"/>
         <source>Zoom level</source>
         <translation>ズーム倍率</translation>
     </message>
     <message>
-        <location filename="../src/viewer/MarkdownView.cpp" line="126"/>
+        <location filename="../src/viewer/MarkdownView.cpp" line="130"/>
         <source>Zoom out (%1)</source>
         <translation>縮小 (%1)</translation>
     </message>
     <message>
-        <location filename="../src/viewer/MarkdownView.cpp" line="130"/>
+        <location filename="../src/viewer/MarkdownView.cpp" line="134"/>
         <source>Zoom in (%1)</source>
         <translation>拡大 (%1)</translation>
     </message>
     <message>
-        <location filename="../src/viewer/MarkdownView.cpp" line="134"/>
+        <location filename="../src/viewer/MarkdownView.cpp" line="138"/>
         <source>Reset zoom to 100% (%1)</source>
         <translation>拡大率を 100% に戻す (%1)</translation>
     </message>
     <message>
-        <location filename="../src/viewer/MarkdownView.cpp" line="180"/>
+        <location filename="../src/viewer/MarkdownView.cpp" line="184"/>
         <source>Toggle case-sensitive search (%1)</source>
         <translation>検索の大文字・小文字の区別を切り替える (%1)</translation>
     </message>
     <message>
-        <location filename="../src/viewer/MarkdownView.cpp" line="546"/>
+        <location filename="../src/viewer/MarkdownView.cpp" line="598"/>
         <source>Not found</source>
         <translation>見つかりません</translation>
     </message>
     <message>
-        <location filename="../src/viewer/MarkdownView.cpp" line="547"/>
+        <location filename="../src/viewer/MarkdownView.cpp" line="599"/>
         <source>%1 matches</source>
         <translation>%1 件</translation>
     </message>
     <message>
-        <location filename="../src/viewer/MarkdownView.cpp" line="629"/>
+        <location filename="../src/viewer/MarkdownView.cpp" line="681"/>
         <source>%1 lines · %2 · %3</source>
         <translation>%1 行 · %2 · %3</translation>
     </message>
@@ -11665,9 +11692,8 @@ External: ファイル毎に独立したウィンドウを開く (複数並べ�
         <translation>1 行目ヘッダ扱いを切り替え</translation>
     </message>
     <message>
-        <location filename="../src/keybinding/ViewerCommands.cpp" line="66"/>
         <source>Toggle raw source view</source>
-        <translation>ソース表示を切り替え</translation>
+        <translation type="vanished">ソース表示を切り替え</translation>
     </message>
     <message>
         <location filename="../src/keybinding/ViewerCommands.cpp" line="68"/>
@@ -11726,6 +11752,22 @@ External: ファイル毎に独立したウィンドウを開く (複数並べ�
         <location filename="../src/keybinding/ViewerCommands.cpp" line="184"/>
         <source>Reset zoom to 100%</source>
         <translation>拡大率を 100% に戻す</translation>
+    </message>
+    <message>
+        <source>Cycle view mode (rendered / source / both)</source>
+        <translation type="vanished">表示モードを切り替え (整形 / ソース / 両方)</translation>
+    </message>
+    <message>
+        <source>Show rendered Markdown</source>
+        <translation type="vanished">整形表示にする</translation>
+    </message>
+    <message>
+        <source>Show raw Markdown source</source>
+        <translation type="vanished">Markdown ソースを表示する</translation>
+    </message>
+    <message>
+        <source>Show source and rendered side by side</source>
+        <translation type="vanished">ソースと整形表示を左右に並べる</translation>
     </message>
     <message>
         <location filename="../src/keybinding/ViewerCommands.cpp" line="98"/>
@@ -11827,6 +11869,11 @@ External: ファイル毎に独立したウィンドウを開く (複数並べ�
         <location filename="../src/keybinding/ViewerCommands.cpp" line="159"/>
         <source>Copy selection</source>
         <translation>選択範囲をコピー</translation>
+    </message>
+    <message>
+        <location filename="../src/keybinding/ViewerCommands.cpp" line="66"/>
+        <source>Cycle view mode (rendered / source / source + rendered)</source>
+        <translation>表示モードを切り替え (整形 / ソース / ソース + 整形)</translation>
     </message>
     <message>
         <location filename="../src/keybinding/ViewerCommands.cpp" line="163"/>

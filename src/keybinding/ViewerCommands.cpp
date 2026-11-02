@@ -63,7 +63,7 @@ QList<ViewerCommandDef> viewerCommandDefs() {
   // ── Markdown ビュアー ──
   add(d, "markdown", "viewer.markdown.find_focus", QCoreApplication::translate("ViewerCommands", "Focus search field"),
       {QKeySequence(QKeySequence::Find)});
-  add(d, "markdown", "viewer.markdown.toggle_source", QCoreApplication::translate("ViewerCommands", "Toggle raw source view"),
+  add(d, "markdown", "viewer.markdown.toggle_source", QCoreApplication::translate("ViewerCommands", "Cycle view mode (rendered / source / source + rendered)"),
       {QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_S)});
   add(d, "markdown", "viewer.markdown.toggle_toc", QCoreApplication::translate("ViewerCommands", "Toggle table of contents sidebar"),
       {QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_B)});
