@@ -30,7 +30,7 @@
   opens the list of headings on the left. Choose an item to scroll the text to that
   heading.
 - The heading hierarchy is shown as is. The button is disabled for documents
-  without headings, and while the source view is on.
+  without headings, and in the source or side-by-side view.
 
 ### Markdown viewer: source and side-by-side views
 
