@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QColor>
 #include <QWidget>
 
 class QComboBox;
@@ -7,6 +8,7 @@ class QCheckBox;
 class QLabel;
 class QSpinBox;
 class QLineEdit;
+class QPushButton;
 class QToolButton;
 
 namespace Farman {
@@ -53,6 +55,7 @@ private slots:
   void onImportAllSettings();
 
 private:
+  void updateLogColorButton(QPushButton* btn, const QColor& color);
   void setupUi();
   void loadSettings();
 
@@ -101,6 +104,11 @@ private:
   // 保持日数。0 を「永久」として扱うため、専用チェックボックス + SpinBox の組み合わせ
   QCheckBox*   m_logRetentionForeverCheck  = nullptr;
   QSpinBox*    m_logRetentionDaysSpin      = nullptr;
+  QComboBox*   m_logLevelCombo             = nullptr;
+  QPushButton* m_logWarnColorButton        = nullptr;
+  QPushButton* m_logErrorColorButton       = nullptr;
+  QColor       m_logWarnColorValue;
+  QColor       m_logErrorColorValue;
 
   // 直前の save() で言語が変更されたか
   bool         m_languageChangedOnSave     = false;

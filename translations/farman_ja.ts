@@ -4498,286 +4498,331 @@ What would you like to do?</source>
 <context>
     <name>Farman::GeneralTab</name>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="45"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="46"/>
         <source>Startup Settings</source>
         <translation>起動時の設定</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="48"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="49"/>
         <source>Initial Directory</source>
         <translation>初期ディレクトリ</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="63"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="64"/>
         <source>Default (Home)</source>
         <translation>デフォルト (ホーム)</translation>
-    </message>
-    <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="64"/>
-        <location filename="../src/ui/GeneralTab.cpp" line="111"/>
-        <location filename="../src/ui/GeneralTab.cpp" line="138"/>
-        <source>Last Session</source>
-        <translation>前回終了時</translation>
     </message>
     <message>
         <location filename="../src/ui/GeneralTab.cpp" line="65"/>
         <location filename="../src/ui/GeneralTab.cpp" line="112"/>
         <location filename="../src/ui/GeneralTab.cpp" line="139"/>
+        <source>Last Session</source>
+        <translation>前回終了時</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/GeneralTab.cpp" line="66"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="113"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="140"/>
         <source>Custom</source>
         <translation>カスタム</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="66"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="67"/>
         <source>Mode:</source>
         <translation>モード:</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="72"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="73"/>
         <source>/path/to/directory</source>
         <translation>/path/to/directory</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="76"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="77"/>
         <source>Browse for folder...</source>
         <translation>フォルダを参照...</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="79"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="80"/>
         <source>Custom Path:</source>
         <translation>カスタムパス:</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="85"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="86"/>
         <source>Left Pane</source>
         <translation>左パネル</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="88"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="89"/>
         <source>Right Pane</source>
         <translation>右パネル</translation>
     </message>
     <message>
+        <location filename="../src/ui/GeneralTab.cpp" line="246"/>
+        <source>Errors only</source>
+        <translation>エラーのみ</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/GeneralTab.cpp" line="247"/>
+        <source>Warnings and errors</source>
+        <translation>警告とエラー</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/GeneralTab.cpp" line="248"/>
+        <source>All (including info)</source>
+        <translation>すべて (情報を含む)</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/GeneralTab.cpp" line="250"/>
+        <source>Which entries the log pane shows. The log file always receives every entry.</source>
+        <translation>ログペインに表示する内容。ログファイルには常にすべて出力されます。</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/GeneralTab.cpp" line="264"/>
+        <source>Warning color</source>
+        <translation>警告の色</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/GeneralTab.cpp" line="265"/>
+        <source>Error color</source>
+        <translation>エラーの色</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/GeneralTab.cpp" line="269"/>
+        <source>Show in log pane:</source>
+        <translation>ログペインの表示:</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/GeneralTab.cpp" line="272"/>
+        <source>WARN color:</source>
+        <translation>WARN の色:</translation>
+    </message>
+    <message>
         <location filename="../src/ui/GeneralTab.cpp" line="275"/>
+        <source>ERROR color:</source>
+        <translation>ERROR の色:</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/GeneralTab.cpp" line="312"/>
         <source>Confirm on exit</source>
         <translation>終了時に確認</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="276"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="313"/>
         <source>Show confirmation dialog when closing the application</source>
         <translation>アプリ終了時に確認ダイアログを表示</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="279"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="316"/>
         <source>Prevent multiple instances (takes effect on next launch)</source>
         <translation>二重起動を禁止する (再起動後に有効)</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="281"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="318"/>
         <source>If on, launching farman while another instance is already running will bring the existing window to the front instead of starting a new process. Off allows multiple parallel instances.</source>
         <translation>ON のとき、すでに farman が動いている状態で起動しようとすると、新規プロセスを立てずに既存ウィンドウを前面に出します。OFF にすると並列起動が可能。</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="285"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="322"/>
         <source>Show toolbar</source>
         <translation>ツールバーを表示</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="287"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="324"/>
         <source>Show the icon toolbar under the menu bar. Can also be toggled from the View menu.</source>
         <translation>メニューバーの下に表示するツールバーをトグル。View メニューからも切り替え可能。</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="291"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="328"/>
         <source>Move cursor by delimiter with Up/Down in text fields</source>
         <translation>テキスト入力欄で ↑↓ キーを区切り単位のカーソル移動にする</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="293"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="330"/>
         <source>If on, Up/Down in single-line text fields (rename, name pattern, etc.) move the cursor to the start / end, stopping at the extension dot or the last space on the way. Off leaves Up/Down to the system default.</source>
         <translation>ON のとき、1 行入力欄 (名前変更・検索の名前パターンなど) で ↑↓ が先頭 / 末尾への移動になり、途中の拡張子の「.」や最後の空白で止まります。OFF にすると ↑↓ はシステム標準の動きのままです。</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="309"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="346"/>
         <source>Auto (System)</source>
         <translation>自動 (システム)</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="310"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="347"/>
         <source>English</source>
         <translation>English</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="313"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="350"/>
         <source>Takes effect on next launch.</source>
         <translation>次回起動時から反映されます。</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="317"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="354"/>
         <source>Language:</source>
         <translation>言語:</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="103"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="104"/>
         <source>Window Settings</source>
         <translation>ウィンドウ設定</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="106"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="107"/>
         <source>Size</source>
         <translation>サイズ</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="110"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="111"/>
         <source>Default (1200x600)</source>
         <translation>デフォルト (1200x600)</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="115"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="116"/>
         <source>Window Size:</source>
         <translation>サイズ:</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="122"/>
-        <location filename="../src/ui/GeneralTab.cpp" line="127"/>
-        <location filename="../src/ui/GeneralTab.cpp" line="149"/>
-        <location filename="../src/ui/GeneralTab.cpp" line="154"/>
-        <location filename="../src/ui/GeneralTab.cpp" line="185"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="123"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="128"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="150"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="155"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="186"/>
         <source> px</source>
         <translation> px</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="123"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="124"/>
         <source>Width:</source>
         <translation>幅:</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="128"/>
-        <location filename="../src/ui/GeneralTab.cpp" line="193"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="129"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="194"/>
         <source>Height:</source>
         <translation>高さ:</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="131"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="132"/>
         <source>Custom Size:</source>
         <translation>カスタムサイズ:</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="133"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="134"/>
         <source>Position</source>
         <translation>位置</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="137"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="138"/>
         <source>Default (Center)</source>
         <translation>デフォルト (中央)</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="142"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="143"/>
         <source>Window Position:</source>
         <translation>位置:</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="150"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="151"/>
         <source>X:</source>
         <translation>X:</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="155"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="156"/>
         <source>Y:</source>
         <translation>Y:</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="158"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="159"/>
         <source>Custom Position:</source>
         <translation>カスタム位置:</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="165"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="166"/>
         <source>Show tips on startup</source>
         <translation>起動時に TIPS を表示する</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="167"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="168"/>
         <source>Show a tip about using farman once a day, on the first launch of the day. Tips can also be opened any time from Help → Tips...</source>
         <translation>farman の使い方の TIPS を、1 日 1 回、その日の最初の起動時に表示します。TIPS はヘルプ → TIPS を表示... からいつでも開けます。</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="174"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="175"/>
         <source>Log</source>
         <translation>ログ</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="177"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="178"/>
         <source>Show log pane</source>
         <translation>ログパネルを表示</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="179"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="180"/>
         <source>Show the log pane between the file panes and status bar. Toggle from the View menu or with Ctrl+L.</source>
         <translation>ファイルパネルとステータスバーの間にログパネルを表示します。表示メニューまたは Ctrl+L で切替可能です。</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="186"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="187"/>
         <source>Fixed height of the log pane in pixels.</source>
         <translation>ログパネルの高さ (px)。</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="225"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="226"/>
         <source> days</source>
         <translation> 日</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="227"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="228"/>
         <source>Daily log files older than this number of days are deleted on startup and on rotation.</source>
         <translation>この日数より古い日次ログファイルを起動時 / ローテーション時に削除します。</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="229"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="230"/>
         <source>Keep forever</source>
         <translation>永久に保持</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="231"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="232"/>
         <source>If checked, never delete old daily log files.</source>
         <translation>チェックすると古い日次ログファイルを削除しません。</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="236"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="237"/>
         <source>Retention:</source>
         <translation>保存日数:</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="198"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="199"/>
         <source>Write log to file</source>
         <translation>ログをファイルに保存</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="200"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="201"/>
         <source>Append log entries to a date-stamped file (rotated daily) in addition to the log pane.</source>
         <translation>ログパネルに加え、日付付きファイル (日次ローテーション) にも追記します。</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="203"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="204"/>
         <source>/path/to/log/dir</source>
         <translation>/path/to/log/dir</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="205"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="206"/>
         <source>Directory where daily log files (farman-YYYY-MM-DD.log) are stored.</source>
         <translation>日次ログファイル (farman-YYYY-MM-DD.log) を置くディレクトリ。</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="209"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="210"/>
         <source>Choose log directory...</source>
         <translation>ログディレクトリを選択...</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="215"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="216"/>
         <source>Directory:</source>
         <translation>ディレクトリ:</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="257"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="294"/>
         <source>Choose log directory</source>
         <translation>ログディレクトリを選択</translation>
     </message>
@@ -4810,48 +4855,48 @@ What would you like to do?</source>
         <translation type="vanished">プラグインディレクトリを選択</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="608"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="664"/>
         <source>Export All Settings</source>
         <translation>設定をまとめてエクスポート</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="610"/>
-        <location filename="../src/ui/GeneralTab.cpp" line="626"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="666"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="682"/>
         <source>JSON Files (*.json)</source>
         <translation>JSON ファイル (*.json)</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="615"/>
-        <location filename="../src/ui/GeneralTab.cpp" line="618"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="671"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="674"/>
         <source>Export Settings</source>
         <translation>設定をエクスポート</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="619"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="675"/>
         <source>Settings exported to:
 %1</source>
         <translation>設定を以下に書き出しました:
 %1</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="626"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="682"/>
         <source>Import All Settings</source>
         <translation>設定をまとめてインポート</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="629"/>
-        <location filename="../src/ui/GeneralTab.cpp" line="640"/>
-        <location filename="../src/ui/GeneralTab.cpp" line="643"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="685"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="696"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="699"/>
         <source>Import Settings</source>
         <translation>設定をインポート</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="630"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="686"/>
         <source>This will replace ALL current settings (bookmarks, custom commands, color schemes, viewer options, paths, ...) with the file&apos;s content. Any unsaved changes in this dialog will be lost. Continue?</source>
         <translation>現在のすべての設定 (ブックマーク / カスタムコマンド / カラースキーム / ビュアー設定 / パス等) をファイルの内容で上書きします。このダイアログで未保存の変更は失われます。続行しますか？</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="644"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="700"/>
         <source>Settings imported. Close and reopen the Settings dialog to see the updated values in all tabs.</source>
         <translation>設定を取り込みました。すべてのタブの値を更新表示するには、設定ダイアログを一度閉じてから再度開いてください。</translation>
     </message>
@@ -4912,42 +4957,42 @@ What would you like to do?</source>
         <translation type="vanished">例: {file}</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="321"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="358"/>
         <source>(takes effect on next launch)</source>
         <translation>(再起動後に有効)</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="328"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="365"/>
         <source>Auto-Update</source>
         <translation>自動アップデート</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="332"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="369"/>
         <source>Check for updates automatically (once per day)</source>
         <translation>アップデートを自動的に確認する (1 日 1 回)</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="334"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="371"/>
         <source>On startup, query GitHub for a newer release (at most once every 24 h). If a newer version is found, a notification dialog is shown.</source>
         <translation>起動時に GitHub から最新リリースを確認します (最大 24 時間に 1 回)。新版が見つかると通知ダイアログを表示します。</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="339"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="376"/>
         <source>Download and install updates without asking</source>
         <translation>確認なしでダウンロードしてインストール</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="341"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="378"/>
         <source>Skip the confirmation dialog when an update is found. The new version is downloaded, verified by SHA256, and installed automatically.</source>
         <translation>新版が見つかったときに確認ダイアログを出しません。新バージョンを自動的にダウンロード、SHA256 で検証、インストールします。</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="357"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="394"/>
         <source>Check for Updates Now</source>
         <translation>今すぐ確認</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="359"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="396"/>
         <source>Run an update check right now (same as Help → Check for Updates...).</source>
         <translation>今すぐアップデートを確認します (ヘルプ → アップデートを確認... と同じ動作)。</translation>
     </message>
@@ -4984,42 +5029,42 @@ What would you like to do?</source>
         <translation type="vanished">プラグインディレクトリを Finder / エクスプローラーで開く。</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="373"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="410"/>
         <source>Backup / Restore</source>
         <translation>バックアップ / 復元</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="376"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="413"/>
         <source>Export all settings (bookmarks, custom commands, color schemes, viewer options, paths, ...) to a single JSON file you can copy to another machine. Import replaces every value with the file&apos;s content and reloads the dialog.</source>
         <translation>すべての設定 (ブックマーク / カスタムコマンド / カラースキーム / ビュアー設定 / パス等) を 1 つの JSON ファイルに書き出します。別マシンへコピーして「インポート」すれば全設定を移行できます。インポートは現在の全値をファイルの内容で置換し、ダイアログを再読込します。</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="386"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="423"/>
         <source>Export Settings...</source>
         <translation>設定をエクスポート...</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="388"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="425"/>
         <source>Import Settings...</source>
         <translation>設定をインポート...</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="464"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="501"/>
         <source>Last checked: %1</source>
         <translation>前回チェック: %1</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="467"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="504"/>
         <source>Last checked: (never)</source>
         <translation>前回チェック: (未実行)</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="579"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="635"/>
         <source>Select initial directory for left pane</source>
         <translation>左パネルの初期ディレクトリを選択</translation>
     </message>
     <message>
-        <location filename="../src/ui/GeneralTab.cpp" line="592"/>
+        <location filename="../src/ui/GeneralTab.cpp" line="648"/>
         <source>Select initial directory for right pane</source>
         <translation>右パネルの初期ディレクトリを選択</translation>
     </message>
@@ -6771,7 +6816,7 @@ Stop it and exit farman?</source>
 <context>
     <name>Farman::MarkdownView</name>
     <message>
-        <location filename="../src/viewer/MarkdownView.cpp" line="106"/>
+        <location filename="../src/viewer/MarkdownView.cpp" line="104"/>
         <source>Source</source>
         <translation>ソース</translation>
     </message>
@@ -6780,7 +6825,7 @@ Stop it and exit farman?</source>
         <translation type="vanished">生の Markdown ソースを表示 (オフ = 整形表示)</translation>
     </message>
     <message>
-        <location filename="../src/viewer/MarkdownView.cpp" line="146"/>
+        <location filename="../src/viewer/MarkdownView.cpp" line="143"/>
         <source>Find:</source>
         <translation>検索:</translation>
     </message>
@@ -6789,13 +6834,13 @@ Stop it and exit farman?</source>
         <translation type="vanished">検索 (%1):</translation>
     </message>
     <message>
-        <location filename="../src/viewer/MarkdownView.cpp" line="153"/>
+        <location filename="../src/viewer/MarkdownView.cpp" line="150"/>
         <source>Search text  (%1)</source>
         <translation>検索する文字列  (%1)</translation>
     </message>
     <message>
-        <location filename="../src/viewer/MarkdownView.cpp" line="148"/>
-        <location filename="../src/viewer/MarkdownView.cpp" line="155"/>
+        <location filename="../src/viewer/MarkdownView.cpp" line="145"/>
+        <location filename="../src/viewer/MarkdownView.cpp" line="152"/>
         <source>Search text in this Markdown (%1)</source>
         <translation>この Markdown 内のテキストを検索 (%1)</translation>
     </message>
@@ -6804,12 +6849,12 @@ Stop it and exit farman?</source>
         <translation type="vanished">Markdown のソースを表示（オフ = HTML レンダリング）。ショートカット: %1。</translation>
     </message>
     <message>
-        <location filename="../src/viewer/MarkdownView.cpp" line="165"/>
+        <location filename="../src/viewer/MarkdownView.cpp" line="162"/>
         <source>Previous match (Shift+Enter)</source>
         <translation>前のマッチへ (Shift+Enter)</translation>
     </message>
     <message>
-        <location filename="../src/viewer/MarkdownView.cpp" line="173"/>
+        <location filename="../src/viewer/MarkdownView.cpp" line="170"/>
         <source>Next match (Enter)</source>
         <translation>次のマッチへ (Enter)</translation>
     </message>
@@ -6847,57 +6892,57 @@ Stop it and exit farman?</source>
         <translation>目次サイドバーを表示 (%1)</translation>
     </message>
     <message>
-        <location filename="../src/viewer/MarkdownView.cpp" line="104"/>
+        <location filename="../src/viewer/MarkdownView.cpp" line="103"/>
         <source>Rendered</source>
         <translation>整形</translation>
     </message>
     <message>
-        <location filename="../src/viewer/MarkdownView.cpp" line="108"/>
+        <location filename="../src/viewer/MarkdownView.cpp" line="105"/>
         <source>Source + Rendered</source>
         <translation>ソース + 整形</translation>
     </message>
     <message>
-        <location filename="../src/viewer/MarkdownView.cpp" line="111"/>
+        <location filename="../src/viewer/MarkdownView.cpp" line="108"/>
         <source>View mode (cycle: %1)</source>
         <translation>表示モード (切り替え: %1)</translation>
     </message>
     <message>
-        <location filename="../src/viewer/MarkdownView.cpp" line="120"/>
+        <location filename="../src/viewer/MarkdownView.cpp" line="117"/>
         <source>Zoom level</source>
         <translation>ズーム倍率</translation>
     </message>
     <message>
-        <location filename="../src/viewer/MarkdownView.cpp" line="130"/>
+        <location filename="../src/viewer/MarkdownView.cpp" line="127"/>
         <source>Zoom out (%1)</source>
         <translation>縮小 (%1)</translation>
     </message>
     <message>
-        <location filename="../src/viewer/MarkdownView.cpp" line="134"/>
+        <location filename="../src/viewer/MarkdownView.cpp" line="131"/>
         <source>Zoom in (%1)</source>
         <translation>拡大 (%1)</translation>
     </message>
     <message>
-        <location filename="../src/viewer/MarkdownView.cpp" line="138"/>
+        <location filename="../src/viewer/MarkdownView.cpp" line="135"/>
         <source>Reset zoom to 100% (%1)</source>
         <translation>拡大率を 100% に戻す (%1)</translation>
     </message>
     <message>
-        <location filename="../src/viewer/MarkdownView.cpp" line="184"/>
+        <location filename="../src/viewer/MarkdownView.cpp" line="181"/>
         <source>Toggle case-sensitive search (%1)</source>
         <translation>検索の大文字・小文字の区別を切り替える (%1)</translation>
     </message>
     <message>
-        <location filename="../src/viewer/MarkdownView.cpp" line="598"/>
+        <location filename="../src/viewer/MarkdownView.cpp" line="595"/>
         <source>Not found</source>
         <translation>見つかりません</translation>
     </message>
     <message>
-        <location filename="../src/viewer/MarkdownView.cpp" line="599"/>
+        <location filename="../src/viewer/MarkdownView.cpp" line="596"/>
         <source>%1 matches</source>
         <translation>%1 件</translation>
     </message>
     <message>
-        <location filename="../src/viewer/MarkdownView.cpp" line="681"/>
+        <location filename="../src/viewer/MarkdownView.cpp" line="678"/>
         <source>%1 lines · %2 · %3</source>
         <translation>%1 行 · %2 · %3</translation>
     </message>
@@ -11233,72 +11278,72 @@ External: ファイル毎に独立したウィンドウを開く (複数並べ�
         <translation>OK</translation>
     </message>
     <message>
-        <location filename="../src/settings/Settings.cpp" line="1644"/>
+        <location filename="../src/settings/Settings.cpp" line="1651"/>
         <source>Home</source>
         <translation>ホーム</translation>
     </message>
     <message>
-        <location filename="../src/settings/Settings.cpp" line="1646"/>
+        <location filename="../src/settings/Settings.cpp" line="1653"/>
         <source>Desktop</source>
         <translation>デスクトップ</translation>
     </message>
     <message>
-        <location filename="../src/settings/Settings.cpp" line="1648"/>
+        <location filename="../src/settings/Settings.cpp" line="1655"/>
         <source>Documents</source>
         <translation>ドキュメント</translation>
     </message>
     <message>
-        <location filename="../src/settings/Settings.cpp" line="1650"/>
+        <location filename="../src/settings/Settings.cpp" line="1657"/>
         <source>Downloads</source>
         <translation>ダウンロード</translation>
     </message>
     <message>
-        <location filename="../src/settings/Settings.cpp" line="1652"/>
+        <location filename="../src/settings/Settings.cpp" line="1659"/>
         <source>Pictures</source>
         <translation>ピクチャ</translation>
     </message>
     <message>
-        <location filename="../src/settings/Settings.cpp" line="1654"/>
+        <location filename="../src/settings/Settings.cpp" line="1661"/>
         <source>Music</source>
         <translation>ミュージック</translation>
     </message>
     <message>
-        <location filename="../src/settings/Settings.cpp" line="1656"/>
+        <location filename="../src/settings/Settings.cpp" line="1663"/>
         <source>Movies</source>
         <translation>ムービー</translation>
     </message>
     <message>
-        <location filename="../src/settings/Settings.cpp" line="1909"/>
+        <location filename="../src/settings/Settings.cpp" line="1916"/>
         <source>Settings file does not exist yet.</source>
         <translation>設定ファイルがまだ存在しません。</translation>
     </message>
     <message>
-        <location filename="../src/settings/Settings.cpp" line="1914"/>
+        <location filename="../src/settings/Settings.cpp" line="1921"/>
         <source>Cannot overwrite existing file: %1</source>
         <translation>既存ファイルを上書きできません: %1</translation>
     </message>
     <message>
-        <location filename="../src/settings/Settings.cpp" line="1918"/>
+        <location filename="../src/settings/Settings.cpp" line="1925"/>
         <source>Failed to copy settings to: %1</source>
         <translation>設定ファイルのコピーに失敗しました: %1</translation>
     </message>
     <message>
-        <location filename="../src/settings/Settings.cpp" line="1938"/>
+        <location filename="../src/settings/Settings.cpp" line="1945"/>
         <source>Not a valid JSON settings file: %1</source>
         <translation>有効な JSON 設定ファイルではありません: %1</translation>
     </message>
     <message>
-        <location filename="../src/settings/Settings.cpp" line="1944"/>
+        <location filename="../src/settings/Settings.cpp" line="1951"/>
         <source>Missing &quot;version&quot; field — not a farman settings file?</source>
         <translation>「version」フィールドがありません — farman の設定ファイルではない可能性があります。</translation>
     </message>
     <message>
-        <location filename="../src/settings/Settings.cpp" line="1953"/>
+        <location filename="../src/settings/Settings.cpp" line="1960"/>
         <source>Cannot replace existing settings file: %1</source>
         <translation>既存の設定ファイルを置き換えられません: %1</translation>
     </message>
     <message>
-        <location filename="../src/settings/Settings.cpp" line="1957"/>
+        <location filename="../src/settings/Settings.cpp" line="1964"/>
         <source>Failed to install imported settings file</source>
         <translation>インポートした設定ファイルの適用に失敗しました</translation>
     </message>
@@ -11328,7 +11373,7 @@ External: ファイル毎に独立したウィンドウを開く (複数並べ�
         <translation>未知の外部コマンド: %1</translation>
     </message>
     <message>
-        <location filename="../src/settings/Settings.cpp" line="1929"/>
+        <location filename="../src/settings/Settings.cpp" line="1936"/>
         <location filename="../src/settings/PresetIO.cpp" line="21"/>
         <source>Cannot open file: %1</source>
         <translation>ファイルを開けません: %1</translation>

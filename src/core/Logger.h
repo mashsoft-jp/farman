@@ -3,6 +3,7 @@
 #include <QDate>
 #include <QMutex>
 #include <QObject>
+#include <QList>
 #include <QStringList>
 
 class QFile;
@@ -30,15 +31,20 @@ public:
   void warn (const QString& m) { log(Warn,  m); }
   void error(const QString& m) { log(Error, m); }
 
-  // 直近のログ行 (整形済み文字列)。LogPane 構築時に過去履歴を流し込む用。
-  QStringList recent() const;
+  struct Entry {
+    Level   level = Info;
+    QString text;  // 整形済み文字列 ("[時刻] [LEVEL] 本文")
+  };
+
+  // 直近のログ行。LogPane 構築時に過去履歴を流し込む用。
+  QList<Entry> recent() const;
 
   // ファイル出力 ON/OFF と保存ディレクトリ、保持日数を設定。Settings 反映時に呼ぶ。
   // retentionDays は 0 で永久保持、それ以外は日数で古いファイルを削除。
   void setFileOutput(bool enabled, const QString& directory, int retentionDays);
 
 signals:
-  void entryAppended(const QString& formatted);
+  void entryAppended(Farman::Logger::Level level, const QString& formatted);
 
 private:
   explicit Logger(QObject* parent = nullptr);
@@ -56,7 +62,7 @@ private:
   static constexpr int kMaxBuffer = 1000;
 
   mutable QMutex m_mutex;
-  QStringList    m_buffer;
+  QList<Entry>   m_buffer;
   bool           m_fileEnabled   = false;
   QString        m_directory;
   int            m_retentionDays = 0;  // 0 = 永久

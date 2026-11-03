@@ -8,6 +8,7 @@
 #include <QHBoxLayout>
 #include <QFormLayout>
 #include <QGroupBox>
+#include <QColorDialog>
 #include <QComboBox>
 #include <QCheckBox>
 #include <QSpinBox>
@@ -239,6 +240,42 @@ void GeneralTab::setupUi() {
   logRetentionRow->addWidget(m_logRetentionForeverCheck);
   logRetentionRow->addStretch(1);
   logGroupLayout->addLayout(logRetentionRow);
+
+  // 4 行目: ログペインの表示レベルと WARN / ERROR の色 (ファイル出力には影響しない)。
+  m_logLevelCombo = new QComboBox(this);
+  m_logLevelCombo->addItem(tr("Errors only"));
+  m_logLevelCombo->addItem(tr("Warnings and errors"));
+  m_logLevelCombo->addItem(tr("All (including info)"));
+  m_logLevelCombo->setToolTip(
+    tr("Which entries the log pane shows. The log file always receives every entry."));
+
+  auto makeLogColorButton = [this](QColor& stored, const QString& title) {
+    auto* btn = new QPushButton(this);
+    btn->setFixedWidth(100);
+    connect(btn, &QPushButton::clicked, this, [this, &stored, btn, title]() {
+      const QColor picked = QColorDialog::getColor(stored, this, title);
+      if (picked.isValid()) {
+        stored = picked;
+        updateLogColorButton(btn, stored);
+      }
+    });
+    return btn;
+  };
+  m_logWarnColorButton  = makeLogColorButton(m_logWarnColorValue,  tr("Warning color"));
+  m_logErrorColorButton = makeLogColorButton(m_logErrorColorValue, tr("Error color"));
+
+  QHBoxLayout* logLevelRow = new QHBoxLayout();
+  logLevelRow->setContentsMargins(0, 0, 0, 0);
+  logLevelRow->addWidget(new QLabel(tr("Show in log pane:"), this));
+  logLevelRow->addWidget(m_logLevelCombo);
+  logLevelRow->addSpacing(16);
+  logLevelRow->addWidget(new QLabel(tr("WARN color:"), this));
+  logLevelRow->addWidget(m_logWarnColorButton);
+  logLevelRow->addSpacing(8);
+  logLevelRow->addWidget(new QLabel(tr("ERROR color:"), this));
+  logLevelRow->addWidget(m_logErrorColorButton);
+  logLevelRow->addStretch(1);
+  logGroupLayout->addLayout(logLevelRow);
 
   auto updateLogFileEnabled = [this]() {
     const bool fileEnabled = m_logToFileCheck->isChecked();
@@ -480,6 +517,11 @@ void GeneralTab::loadSettings() {
   m_logDirectoryBrowse->setEnabled(logFileEnabled);
   m_logRetentionForeverCheck->setEnabled(logFileEnabled);
   m_logRetentionDaysSpin->setEnabled(logFileEnabled && !m_logRetentionForeverCheck->isChecked());
+  m_logLevelCombo->setCurrentIndex(settings.logDisplayLevel());
+  m_logWarnColorValue  = settings.logWarnColor();
+  m_logErrorColorValue = settings.logErrorColor();
+  updateLogColorButton(m_logWarnColorButton,  m_logWarnColorValue);
+  updateLogColorButton(m_logErrorColorButton, m_logErrorColorValue);
 }
 
 void GeneralTab::save() {
@@ -525,6 +567,20 @@ void GeneralTab::save() {
   settings.setLogDirectory(m_logDirectoryEdit->text().trimmed());
   settings.setLogRetentionDays(
     m_logRetentionForeverCheck->isChecked() ? 0 : m_logRetentionDaysSpin->value());
+  settings.setLogDisplayLevel(m_logLevelCombo->currentIndex());
+  settings.setLogWarnColor(m_logWarnColorValue);
+  settings.setLogErrorColor(m_logErrorColorValue);
+}
+
+void GeneralTab::updateLogColorButton(QPushButton* btn, const QColor& color) {
+  if (!btn) return;
+  btn->setText(color.name());
+  const int luminance = (color.red() * 299 + color.green() * 587 + color.blue() * 114) / 1000;
+  btn->setStyleSheet(QString(
+      "QPushButton { background-color: %1; color: %2; border: 1px solid #888; "
+                    "border-radius: 3px; padding: 2px 6px; }"
+      "QPushButton:focus { border: 2px solid palette(highlight); padding: 1px 5px; }")
+    .arg(color.name(), luminance > 160 ? "black" : "white"));
 }
 
 void GeneralTab::onWindowSizeModeChanged(int index) {

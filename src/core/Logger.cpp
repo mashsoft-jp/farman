@@ -36,7 +36,7 @@ void Logger::log(Level level, const QString& message) {
   const QString formatted = format(level, message);
   {
     QMutexLocker lock(&m_mutex);
-    m_buffer.append(formatted);
+    m_buffer.append({level, formatted});
     while (m_buffer.size() > kMaxBuffer) m_buffer.removeFirst();
 
     if (m_fileEnabled) {
@@ -52,10 +52,10 @@ void Logger::log(Level level, const QString& message) {
       }
     }
   }
-  emit entryAppended(formatted);
+  emit entryAppended(level, formatted);
 }
 
-QStringList Logger::recent() const {
+QList<Logger::Entry> Logger::recent() const {
   QMutexLocker lock(&m_mutex);
   return m_buffer;
 }

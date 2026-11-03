@@ -1,9 +1,12 @@
 #include "LogPane.h"
 #include "core/Logger.h"
+#include "settings/Settings.h"
 
 #include <QFontDatabase>
 #include <QKeyEvent>
 #include <QScrollBar>
+#include <QTextCharFormat>
+#include <QTextCursor>
 
 namespace Farman {
 
@@ -20,15 +23,62 @@ LogPane::LogPane(QWidget* parent)
   setMinimumHeight(fontMetrics().lineSpacing());
 
   // 既存の履歴を流し込む
-  for (const QString& line : Logger::instance().recent()) {
-    appendPlainText(line);
-  }
+  m_entries = Logger::instance().recent();
+  rebuild();
 
   connect(&Logger::instance(), &Logger::entryAppended, this,
-          [this](const QString& formatted) {
-    appendPlainText(formatted);
-    if (auto* sb = verticalScrollBar()) sb->setValue(sb->maximum());
+          [this](Logger::Level level, const QString& formatted) {
+    const Logger::Entry entry{level, formatted};
+    m_entries.append(entry);
+    while (m_entries.size() > kMaxEntries) m_entries.removeFirst();
+    if (shows(level)) {
+      appendEntry(entry);
+      if (auto* sb = verticalScrollBar()) sb->setValue(sb->maximum());
+    }
   });
+
+  // 表示レベル / 色の変更に追従する。他の設定変更でも呼ばれるが、行数は
+  // 高々 kMaxEntries なので作り直しのコストは小さい。
+  connect(&Settings::instance(), &Settings::settingsChanged, this, [this]() {
+    const Settings& st = Settings::instance();
+    if (st.logDisplayLevel() != m_displayLevel
+        || st.logWarnColor() != m_warnColor
+        || st.logErrorColor() != m_errorColor) {
+      rebuild();
+    }
+  });
+}
+
+bool LogPane::shows(Logger::Level level) const {
+  switch (m_displayLevel) {
+    case 0:  return level == Logger::Error;
+    case 1:  return level != Logger::Info;
+    default: return true;
+  }
+}
+
+void LogPane::appendEntry(const Logger::Entry& entry) {
+  QTextCharFormat fmt;  // INFO は既定色 (テーマ追従)
+  if (entry.level == Logger::Warn)  fmt.setForeground(m_warnColor);
+  if (entry.level == Logger::Error) fmt.setForeground(m_errorColor);
+
+  QTextCursor cur(document());
+  cur.movePosition(QTextCursor::End);
+  if (!document()->isEmpty()) cur.insertBlock();
+  cur.insertText(entry.text, fmt);
+}
+
+void LogPane::rebuild() {
+  const Settings& st = Settings::instance();
+  m_displayLevel = st.logDisplayLevel();
+  m_warnColor    = st.logWarnColor();
+  m_errorColor   = st.logErrorColor();
+
+  clear();
+  for (const Logger::Entry& e : m_entries) {
+    if (shows(e.level)) appendEntry(e);
+  }
+  if (auto* sb = verticalScrollBar()) sb->setValue(sb->maximum());
 }
 
 bool LogPane::event(QEvent* event) {

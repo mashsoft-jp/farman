@@ -41,6 +41,13 @@
 - In the side-by-side view, both panes scroll together. Search works on the rendered
   side, and the table of contents is available only in the rendered view.
 
+### Log pane: display level and colors
+
+- In Settings → General you can choose what the log pane shows: errors only,
+  warnings and errors, or everything (including info). The log file always receives
+  every entry, regardless of this setting.
+- WARN and ERROR lines are shown in color. The colors can be changed in the settings.
+
 ### Zoom in every viewer
 
 - The text, Markdown, CSV and binary viewers can now zoom. Use the zoom box on the

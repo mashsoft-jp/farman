@@ -435,6 +435,15 @@ public:
   // ログファイルの保持日数。0 は永久保持。
   int     logRetentionDays()            const;
   void    setLogRetentionDays(int days);
+  // ログペインに表示するレベル (ファイル出力には影響しない)。
+  // 0 = ERROR のみ / 1 = WARN と ERROR / 2 = すべて (INFO を含む)
+  int     logDisplayLevel()             const;
+  void    setLogDisplayLevel(int level);
+  // ログペインでの WARN / ERROR 行の文字色
+  QColor  logWarnColor()                const;
+  void    setLogWarnColor(const QColor& c);
+  QColor  logErrorColor()               const;
+  void    setLogErrorColor(const QColor& c);
 
   bool cursorLoop()                     const;
   void setCursorLoop(bool loop);
@@ -815,6 +824,9 @@ private:
   bool             m_logToFile        = true;
   QString          m_logDirectory;  // 既定はコンストラクタで AppConfigLocation
   int              m_logRetentionDays = 7;  // 0 = 永久保持
+  int              m_logDisplayLevel  = 2;
+  QColor           m_logWarnColor     = QColor(0xD9, 0x82, 0x00);
+  QColor           m_logErrorColor    = QColor(0xE5, 0x48, 0x4D);
   bool             m_cursorLoop      = false;
   bool             m_typeAheadIncludeDotfiles = true;
 

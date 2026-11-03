@@ -1345,6 +1345,13 @@ void    Settings::setLogRetentionDays(int days) {
   m_logRetentionDays = days;
 }
 
+int Settings::logDisplayLevel() const { return m_logDisplayLevel; }
+void Settings::setLogDisplayLevel(int level) { m_logDisplayLevel = qBound(0, level, 2); }
+QColor Settings::logWarnColor() const { return m_logWarnColor; }
+void Settings::setLogWarnColor(const QColor& c) { if (c.isValid()) m_logWarnColor = c; }
+QColor Settings::logErrorColor() const { return m_logErrorColor; }
+void Settings::setLogErrorColor(const QColor& c) { if (c.isValid()) m_logErrorColor = c; }
+
 bool Settings::cursorLoop() const {
   return m_cursorLoop;
 }
@@ -2410,6 +2417,13 @@ void Settings::load() {
   }
   m_logRetentionDays = logObj.value("retentionDays").toInt(m_logRetentionDays);
   if (m_logRetentionDays < 0) m_logRetentionDays = 0;
+  m_logDisplayLevel = qBound(0, logObj.value("displayLevel").toInt(2), 2);
+  {
+    const QColor w(logObj.value("warnColor").toString());
+    const QColor e(logObj.value("errorColor").toString());
+    if (w.isValid()) m_logWarnColor  = w;
+    if (e.isValid()) m_logErrorColor = e;
+  }
 
   // Load text viewer settings
   QJsonObject textViewer = root.value("textViewer").toObject();
@@ -3160,6 +3174,9 @@ void Settings::save() const {
     logObj["toFile"]        = m_logToFile;
     logObj["retentionDays"] = m_logRetentionDays;
     logObj["directory"]     = m_logDirectory;
+    logObj["displayLevel"]  = m_logDisplayLevel;
+    logObj["warnColor"]     = m_logWarnColor.name();
+    logObj["errorColor"]    = m_logErrorColor.name();
     root["log"] = logObj;
   }
 
