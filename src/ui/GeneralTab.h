@@ -55,7 +55,6 @@ private slots:
   void onImportAllSettings();
 
 private:
-  void updateLogColorButton(QPushButton* btn, const QColor& color);
   void setupUi();
   void loadSettings();
 
@@ -105,10 +104,6 @@ private:
   QCheckBox*   m_logRetentionForeverCheck  = nullptr;
   QSpinBox*    m_logRetentionDaysSpin      = nullptr;
   QComboBox*   m_logLevelCombo             = nullptr;
-  QPushButton* m_logWarnColorButton        = nullptr;
-  QPushButton* m_logErrorColorButton       = nullptr;
-  QColor       m_logWarnColorValue;
-  QColor       m_logErrorColorValue;
 
   // 直前の save() で言語が変更されたか
   bool         m_languageChangedOnSave     = false;

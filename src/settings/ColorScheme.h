@@ -73,6 +73,11 @@ struct ColorScheme {
   QColor  compareOnlyHereForeground;
   QColor  compareOnlyHereBackground;
 
+  // ── ログペイン ─────────────────────────────
+  // WARN / ERROR 行の文字色 (INFO はテーマの文字色)。
+  QColor  logWarnColor;
+  QColor  logErrorColor;
+
   // ── テキストビュアー ───────────────────────
   QFont   textViewerFont;
   QColor  textViewerNormalFg;

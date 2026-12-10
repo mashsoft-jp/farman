@@ -106,6 +106,15 @@ void AppearanceTab::setupUi() {
   connect(m_themeImportButton, &QPushButton::clicked, this, &AppearanceTab::onImportTheme);
   presetRow->addWidget(m_themeImportButton);
 
+  presetRow->addSpacing(16);
+  m_resetAppearanceButton = new QPushButton(tr("Reset Appearance..."), this);
+  m_resetAppearanceButton->setToolTip(
+    tr("Reset only the settings on this tab (both Light and Dark) to their defaults. "
+       "Press OK to commit or Cancel to revert."));
+  connect(m_resetAppearanceButton, &QPushButton::clicked,
+          this, &AppearanceTab::onResetAppearance);
+  presetRow->addWidget(m_resetAppearanceButton);
+
   presetRow->addStretch();
   themeOuter->addLayout(presetRow);
 
@@ -256,6 +265,16 @@ void AppearanceTab::buildMainSections(QVBoxLayout* mainLayout) {
   compareGrid->setColumnStretch(5, 1);
 
   mainLayout->addWidget(compareGroup);
+
+  // ─── Log グループ: ログペインの WARN / ERROR 文字色 (テーマ別) ───
+  QGroupBox* logGroup = new QGroupBox(tr("Log"), this);
+  QHBoxLayout* logRow = new QHBoxLayout(logGroup);
+  m_logWarnColorButton  = makeColorButton(m_logWarnColorValue,  tr("Warning Color"));
+  m_logErrorColorButton = makeColorButton(m_logErrorColorValue, tr("Error Color"));
+  addPair(logRow, tr("WARN:"),  m_logWarnColorButton);
+  addPair(logRow, tr("ERROR:"), m_logErrorColorButton);
+  logRow->addStretch(1);
+  mainLayout->addWidget(logGroup);
 
   // ─── Cursor グループ: Shape / Thickness / Active / Inactive を横並び ─
   QGroupBox* cursorGroup = new QGroupBox(tr("Cursor"), this);
@@ -513,6 +532,10 @@ void AppearanceTab::loadFromScheme(const ColorScheme& s) {
   m_compareDifferBgValue   = s.compareDifferBackground;
   m_compareOnlyHereFgValue = s.compareOnlyHereForeground;
   m_compareOnlyHereBgValue = s.compareOnlyHereBackground;
+  m_logWarnColorValue  = s.logWarnColor;
+  m_logErrorColorValue = s.logErrorColor;
+  updateColorButton(m_logWarnColorButton,  m_logWarnColorValue);
+  updateColorButton(m_logErrorColorButton, m_logErrorColorValue);
   updateColorButton(m_compareDifferFgButton,   m_compareDifferFgValue);
   updateColorButton(m_compareDifferBgButton,   m_compareDifferBgValue);
   updateColorButton(m_compareOnlyHereFgButton, m_compareOnlyHereFgValue);
@@ -547,6 +570,8 @@ void AppearanceTab::saveToScheme(ColorScheme& s) const {
   s.compareDifferBackground   = m_compareDifferBgValue;
   s.compareOnlyHereForeground = m_compareOnlyHereFgValue;
   s.compareOnlyHereBackground = m_compareOnlyHereBgValue;
+  s.logWarnColor  = m_logWarnColorValue;
+  s.logErrorColor = m_logErrorColorValue;
   s.cursorActiveColor  = m_cursorActiveValue;
   s.cursorInactiveColor= m_cursorInactiveValue;
 
@@ -755,6 +780,33 @@ void AppearanceTab::onApplyThemePreset() {
   loadFromScheme(currentScheme());
 }
 
+void AppearanceTab::onResetAppearance() {
+  if (!confirm(this, tr("Reset Appearance"),
+               tr("Reset the appearance settings (colors, fonts, row height and cursor "
+                  "for both Light and Dark) to their defaults?\n"
+                  "The theme mode and viewer settings are not changed. "
+                  "Nothing is saved until you press OK."))) {
+    return;
+  }
+  // 両側のシャドースキームを既定に戻す。ビュアーのフォント・配色は save() の
+  // overlay 対象外なので、ここで既定値になっても保存されない (= 外観タブだけ)。
+  m_dialogLight = defaultLightScheme();
+  m_dialogDark  = defaultDarkScheme();
+  loadFromScheme(currentScheme());
+  if (m_themePresetCombo) {
+    QSignalBlocker block(m_themePresetCombo);
+    m_themePresetCombo->setCurrentIndex(0);  // プレースホルダへ戻す
+  }
+
+  // テーマ非依存の外観設定も Settings の既定値へ。
+  m_inactivePaneCheck->setChecked(false);
+  if (m_showFileIconsCheck) m_showFileIconsCheck->setChecked(true);
+  const int shapeIndex =
+    m_cursorShapeCombo->findData(static_cast<int>(CursorShape::Underline));
+  if (shapeIndex >= 0) m_cursorShapeCombo->setCurrentIndex(shapeIndex);
+  m_cursorThicknessSpin->setValue(2);
+}
+
 void AppearanceTab::onExportTheme() {
   // 現在ウィジェットに乗っている値を最新スナップショットに反映してから出力
   saveToScheme(currentScheme());
@@ -835,6 +887,8 @@ void AppearanceTab::save() {
     dst.compareDifferBackground   = src.compareDifferBackground;
     dst.compareOnlyHereForeground = src.compareOnlyHereForeground;
     dst.compareOnlyHereBackground = src.compareOnlyHereBackground;
+    dst.logWarnColor  = src.logWarnColor;
+    dst.logErrorColor = src.logErrorColor;
     dst.cursorActiveColor   = src.cursorActiveColor;
     dst.cursorInactiveColor = src.cursorInactiveColor;
     // ビュアー (テキスト / バイナリ / 画像) のフォント・配色・透過 Solid 色は

@@ -439,7 +439,7 @@ public:
   // 0 = ERROR のみ / 1 = WARN と ERROR / 2 = すべて (INFO を含む)
   int     logDisplayLevel()             const;
   void    setLogDisplayLevel(int level);
-  // ログペインでの WARN / ERROR 行の文字色
+  // ログペインでの WARN / ERROR 行の文字色 (Light / Dark のテーマ別。外観タブで設定)
   QColor  logWarnColor()                const;
   void    setLogWarnColor(const QColor& c);
   QColor  logErrorColor()               const;
@@ -825,8 +825,8 @@ private:
   QString          m_logDirectory;  // 既定はコンストラクタで AppConfigLocation
   int              m_logRetentionDays = 7;  // 0 = 永久保持
   int              m_logDisplayLevel  = 2;
-  QColor           m_logWarnColor     = QColor(0xD9, 0x82, 0x00);
-  QColor           m_logErrorColor    = QColor(0xE5, 0x48, 0x4D);
+  QColor           m_logWarnColor     = QColor(0xB4, 0x5F, 0x00);  // テーマ (ColorScheme) 由来
+  QColor           m_logErrorColor    = QColor(0xC6, 0x28, 0x28);
   bool             m_cursorLoop      = false;
   bool             m_typeAheadIncludeDotfiles = true;
 

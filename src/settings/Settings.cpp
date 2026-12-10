@@ -137,6 +137,8 @@ void Settings::applyDefaults() {
   m_compareDifferBackground   = QColor(0xFF, 0xD8, 0xA8);
   m_compareOnlyHereForeground = QColor(Qt::black);
   m_compareOnlyHereBackground = QColor(0xC8, 0xE6, 0xB4);
+  m_logWarnColor  = QColor(0xB4, 0x5F, 0x00);
+  m_logErrorColor = QColor(0xC6, 0x28, 0x28);
 
   // Cursor
   m_cursorActiveColor   = QColor(Qt::black);
@@ -386,6 +388,8 @@ ColorScheme Settings::collectThemeFields() const {
   s.compareDifferBackground   = m_compareDifferBackground;
   s.compareOnlyHereForeground = m_compareOnlyHereForeground;
   s.compareOnlyHereBackground = m_compareOnlyHereBackground;
+  s.logWarnColor  = m_logWarnColor;
+  s.logErrorColor = m_logErrorColor;
   s.cursorActiveColor  = m_cursorActiveColor;
   s.cursorInactiveColor= m_cursorInactiveColor;
 
@@ -440,6 +444,8 @@ void Settings::applyThemeFields(const ColorScheme& s) {
   m_compareDifferBackground   = s.compareDifferBackground;
   m_compareOnlyHereForeground = s.compareOnlyHereForeground;
   m_compareOnlyHereBackground = s.compareOnlyHereBackground;
+  m_logWarnColor  = s.logWarnColor;
+  m_logErrorColor = s.logErrorColor;
   m_cursorActiveColor  = s.cursorActiveColor;
   m_cursorInactiveColor= s.cursorInactiveColor;
 
@@ -2418,12 +2424,6 @@ void Settings::load() {
   m_logRetentionDays = logObj.value("retentionDays").toInt(m_logRetentionDays);
   if (m_logRetentionDays < 0) m_logRetentionDays = 0;
   m_logDisplayLevel = qBound(0, logObj.value("displayLevel").toInt(2), 2);
-  {
-    const QColor w(logObj.value("warnColor").toString());
-    const QColor e(logObj.value("errorColor").toString());
-    if (w.isValid()) m_logWarnColor  = w;
-    if (e.isValid()) m_logErrorColor = e;
-  }
 
   // Load text viewer settings
   QJsonObject textViewer = root.value("textViewer").toObject();
@@ -3175,8 +3175,6 @@ void Settings::save() const {
     logObj["retentionDays"] = m_logRetentionDays;
     logObj["directory"]     = m_logDirectory;
     logObj["displayLevel"]  = m_logDisplayLevel;
-    logObj["warnColor"]     = m_logWarnColor.name();
-    logObj["errorColor"]    = m_logErrorColor.name();
     root["log"] = logObj;
   }
 

@@ -195,6 +195,10 @@ ColorScheme defaultLightScheme() {
   s.compareOnlyHereForeground = QColor(Qt::black);
   s.compareOnlyHereBackground = QColor(0xC8, 0xE6, 0xB4);  // 薄い緑
 
+  // ログペイン (Light)
+  s.logWarnColor  = QColor(0xB4, 0x5F, 0x00);  // 濃い橙
+  s.logErrorColor = QColor(0xC6, 0x28, 0x28);  // 濃い赤
+
   // テキストビュアー
   s.textViewerFont          = defaultViewerMonospaceFont();
   s.textViewerNormalFg      = QColor(Qt::black);
@@ -251,6 +255,10 @@ ColorScheme defaultDarkScheme() {
   s.compareDifferBackground   = QColor(0x5A, 0x3A, 0x10);   // 暗いオレンジ
   s.compareOnlyHereForeground = QColor(0xC8, 0xE6, 0xB4);
   s.compareOnlyHereBackground = QColor(0x1F, 0x4A, 0x20);   // 暗い緑
+
+  // ログペイン (Dark)
+  s.logWarnColor  = QColor(0xFF, 0xB7, 0x4D);  // 明るい橙
+  s.logErrorColor = QColor(0xFF, 0x6B, 0x6B);  // 明るい赤
 
   // テキストビュアー (Solarized Dark 寄りの色)
   s.textViewerFont          = defaultViewerMonospaceFont();
@@ -419,6 +427,8 @@ QJsonObject colorSchemeToJson(const ColorScheme& s) {
   o["compareDifferBackground"]   = colorString(s.compareDifferBackground);
   o["compareOnlyHereForeground"] = colorString(s.compareOnlyHereForeground);
   o["compareOnlyHereBackground"] = colorString(s.compareOnlyHereBackground);
+  o["logWarnColor"]  = colorString(s.logWarnColor);
+  o["logErrorColor"] = colorString(s.logErrorColor);
   o["cursorActive"]       = colorString(s.cursorActiveColor);
   o["cursorInactive"]     = colorString(s.cursorInactiveColor);
 
@@ -501,6 +511,8 @@ void colorSchemeFromJson(const QJsonObject& o, ColorScheme& s) {
   readColor(o, "compareDifferBackground",   s.compareDifferBackground);
   readColor(o, "compareOnlyHereForeground", s.compareOnlyHereForeground);
   readColor(o, "compareOnlyHereBackground", s.compareOnlyHereBackground);
+  readColor(o, "logWarnColor",  s.logWarnColor);
+  readColor(o, "logErrorColor", s.logErrorColor);
   readColor(o, "cursorActive",      s.cursorActiveColor);
   readColor(o, "cursorInactive",    s.cursorInactiveColor);
 

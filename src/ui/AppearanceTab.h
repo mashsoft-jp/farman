@@ -46,6 +46,8 @@ private slots:
   void onApplyThemePreset();
   void onExportTheme();
   void onImportTheme();
+  // 外観タブの設定だけを既定値へ戻す (ダイアログ内。OK で確定)。
+  void onResetAppearance();
 
 private:
   void setupUi();
@@ -145,6 +147,11 @@ private:
   QColor       m_compareDifferBgValue;
   QColor       m_compareOnlyHereFgValue;
   QColor       m_compareOnlyHereBgValue;
+  // ログペインの WARN / ERROR 文字色
+  QPushButton* m_logWarnColorButton  = nullptr;
+  QPushButton* m_logErrorColorButton = nullptr;
+  QColor       m_logWarnColorValue;
+  QColor       m_logErrorColorValue;
   // Cursor colors / shape
   QPushButton* m_cursorActiveButton   = nullptr;
   QPushButton* m_cursorInactiveButton = nullptr;
@@ -165,6 +172,7 @@ private:
   // 編集対象側 (Light/Dark) に応じて kind フィルタ済みの内容で再構築される。
   // コンボ選択で即時プレビュー反映するため Apply ボタンは無し。
   QComboBox*    m_themePresetCombo   = nullptr;
+  QPushButton*  m_resetAppearanceButton = nullptr;
   QPushButton*  m_themeExportButton  = nullptr;
   QPushButton*  m_themeImportButton  = nullptr;
 

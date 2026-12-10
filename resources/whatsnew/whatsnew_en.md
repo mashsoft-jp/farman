@@ -46,7 +46,15 @@
 - In Settings → General you can choose what the log pane shows: errors only,
   warnings and errors, or everything (including info). The log file always receives
   every entry, regardless of this setting.
-- WARN and ERROR lines are shown in color. The colors can be changed in the settings.
+- WARN and ERROR lines are shown in color. The colors can be changed separately for
+  the light and dark themes in Settings → Appearance.
+
+### Settings: reset only the appearance
+
+- The Appearance tab has a new "Reset Appearance..." button. It resets only the
+  settings on that tab (colors, fonts, row height, cursor, for both Light and Dark)
+  to their defaults. The theme mode, viewer settings and other tabs are not changed.
+  Press OK to apply.
 
 ### Zoom in every viewer
 
