@@ -135,6 +135,9 @@ src/
    見出し・日付・主要項目も新バージョンに差し替える。内容はアップデート内容
    ダイアログ (whatsnew) と揃える。docs/ は main へのマージ (手順 5) で GitHub
    Pages に自動デプロイされる。
+   **マイナー (1.x.0) / メジャー (x.0.0) のリリースでは、原則として Web サイトの
+   スクリーンショット (`docs/screenshots/`) も撮り直す** (デモアニメの手順は
+   `tools/demo-anim/README.md`)。パッチ (x.y.Z) では不要。
 2. **`vX.Y.Z-test` タグを `release/vX.Y.Z` の先端に直接打って push**。
    - main にはまだマージしない。テストで問題が見つかって release ブランチに修正を入れる場合、main を巻き戻す必要がない。
    - `git tag -a vX.Y.Z-test -m "..."; git push origin release/vX.Y.Z vX.Y.Z-test`
