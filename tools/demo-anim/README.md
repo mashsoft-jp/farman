@@ -61,3 +61,27 @@ magick tools/demo-anim/out/frames-en/001.png -strip docs/screenshots/00-demo-en.
 - 検索ダイアログはメインウィンドウより背が高いので、`fit_dialog()` で収めてから撮る。
 - ウィンドウの高さはタイトルバー込みで 700 になるよう、`mkprofile.sh` で
   クライアント領域を 668 にしている。
+
+## 静止スクリーンショット (docs/screenshots) の撮り直し
+
+マイナー / メジャーのリリース (1.x.0 / x.0.0) では、デモアニメに加えて
+`docs/screenshots/` の静止画も撮り直す (日本語 UI・ライトテーマ・1200x700)。
+
+```bash
+python3 tools/demo-anim/make-shots-data.py          # /tmp/farman-demo に撮影用データを作る (PIL と ffmpeg が必要)
+tools/demo-anim/shots.py                            # 全部撮る (約 5 分)。名前を渡せばその分だけ
+tools/demo-anim/shots.py 02-archive-browsing 16-search
+# 目視確認してから 8 ビットにして docs へ
+for f in tools/demo-anim/out/shots/*.png; do
+  magick "$f" -depth 8 -strip -define png:compression-level=9 "docs/screenshots/$(basename $f)"
+done
+```
+
+`shots.py` はシーンごとに farman を隔離プロファイル (`HOME` も差し替えるので、
+iCloud Drive などの実環境のパスは映らない) で起動し、キーを送って状態を作り 1 枚撮る。
+シーンは `@scene('<ファイル名>', left=..., right=..., layout=..., front=...)` の関数で、
+`front=True` はビュアーなど最前面のウィンドウだけを撮る。撮影順の依存はない。
+画像の中身 (ファイル名や内容) は `make-shots-data.py` が決める。撮影後は
+`docs/index.html` / `docs/manual/` に載っている画像を目視で確認すること。
+`record.py` は `make-demo.sh` で同じ `/tmp/farman-demo` を作り直すので、
+静止画 → デモアニメの順に撮ると上書きされない。

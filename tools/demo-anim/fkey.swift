@@ -9,7 +9,7 @@ let codes: [String: CGKeyCode] = [
   "y":16,"t":17,"1":18,"2":19,"3":20,"4":21,"6":22,"5":23,"9":25,"7":26,"8":28,"0":29,
   "o":31,"u":32,"i":34,"p":35,"l":37,"j":38,"k":40,"n":45,"m":46,
   "return":36,"enter":36,"tab":48,"space":49,"backspace":51,"esc":53,
-  "left":123,"right":124,"down":125,"up":126,"home":115,"end":119,"slash":44,
+  "left":123,"right":124,"down":125,"up":126,"home":115,"end":119,"slash":44,"comma":43,"period":47,"minus":27,"equal":24,
 ]
 let args = Array(CommandLine.arguments.dropFirst())
 guard args.count >= 2, let pidInt = Int32(args[0]) else { fputs("usage: fkey <pid> <token>...\n", stderr); exit(2) }

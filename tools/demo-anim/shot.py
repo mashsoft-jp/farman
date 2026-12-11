@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""shot.py <pid> <out.png> — farman の全ウィンドウを撮ってメインウィンドウ基準で 1 枚に合成する。
+"""shot.py <pid> <out.png> [--front] — farman の全ウィンドウを撮ってメインウィンドウ基準で 1 枚に合成する。
 メインウィンドウ = 面積最大のウィンドウ。ダイアログ類は影を付けて重ねる。"""
 import subprocess, sys, os, tempfile
 S = os.path.dirname(os.path.abspath(__file__))
-pid, out = sys.argv[1], sys.argv[2]
+front = '--front' in sys.argv
+args = [a for a in sys.argv[1:] if a != '--front']
+pid, out = args[0], args[1]
 rows = []
 for line in subprocess.run([S + '/out/bin/winid', pid], capture_output=True, text=True).stdout.splitlines():
     wid, _pid, layer, b, *_ = line.split('\t')
@@ -13,6 +15,8 @@ for line in subprocess.run([S + '/out/bin/winid', pid], capture_output=True, tex
     rows.append((int(wid), x, y, w, h))
 if not rows:
     sys.exit('no farman window')
+if front:
+    rows = rows[:1]   # 最前面のウィンドウだけ (ビュアーなど)
 main = max(rows, key=lambda r: r[3] * r[4])
 tmp = tempfile.mkdtemp(prefix='shot')
 # CGWindowList は手前 → 奥の順。奥から重ねる。
