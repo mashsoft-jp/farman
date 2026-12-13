@@ -779,12 +779,21 @@ void PluginsTab::showRowDetails(int index) {
 
   const auto addField = [&dialog, form](const QString& label, const QString& value) {
     auto* valueLabel = new QLabel(value.isEmpty() ? QStringLiteral("-") : value, &dialog);
+    // 値はマニフェストやプラグインのメタデータ由来なので、リッチテキストとして
+    // 解釈させない (タグやリンクを埋め込まれないように)。
+    valueLabel->setTextFormat(Qt::PlainText);
     valueLabel->setWordWrap(true);
     valueLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);
     form->addRow(label, valueLabel);
   };
-  const auto addLink = [&dialog, form](const QString& label, const QString& url,
-                                       const QString& text) {
+  const auto addLink = [&dialog, form, &addField](const QString& label, const QString& url,
+                                                  const QString& text) {
+    // リンクにするのは http / https だけ (file: などを開かせない)。
+    const QString scheme = QUrl(url).scheme().toLower();
+    if (scheme != QLatin1String("https") && scheme != QLatin1String("http")) {
+      addField(label, text);
+      return;
+    }
     auto* link = new QLabel(
       QStringLiteral("<a href=\"%1\">%2</a>").arg(url.toHtmlEscaped(), text.toHtmlEscaped()),
       &dialog);

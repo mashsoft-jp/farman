@@ -33,12 +33,22 @@ QString userAgent() {
          QSysInfo::currentCpuArchitecture());
 }
 
-// "owner/repo" 形式だけを受け付ける (URL に埋め込むので、それ以外は弾く)。
+// 公式プラグインを置く GitHub の所有者。マニフェストはネットワークから取るので、
+// サイトや DNS が乗っ取られても別のリポジトリ (攻撃者のリリース) に向けられない
+// よう、ここに固定する。
+constexpr const char* kOfficialOwner = "mashsoft-jp";
+
+// "mashsoft-jp/<repo>" 形式だけを受け付ける (URL に埋め込むので、それ以外は弾く)。
 bool isValidRepo(const QString& repo) {
   const QStringList parts = repo.split(QLatin1Char('/'));
   if (parts.size() != 2) return false;
+  if (parts[0].compare(QLatin1String(kOfficialOwner), Qt::CaseInsensitive) != 0) {
+    return false;
+  }
   for (const QString& part : parts) {
-    if (part.isEmpty()) return false;
+    if (part.isEmpty() || part == QLatin1String(".") || part == QLatin1String("..")) {
+      return false;
+    }
     for (const QChar c : part) {
       if (!c.isLetterOrNumber() && c != QLatin1Char('-') && c != QLatin1Char('_')
           && c != QLatin1Char('.')) {
@@ -140,7 +150,11 @@ void PluginCatalog::applyReleaseJson(const QByteArray& json, const QString& asse
     tag = tag.mid(1);
   }
   entry->latestVersion = tag;
+  // リリースページの URL は GitHub 上のものだけ使う (ダイアログでリンクにする)。
   entry->releaseUrl    = root.value(QStringLiteral("html_url")).toString();
+  if (!entry->releaseUrl.startsWith(QStringLiteral("https://github.com/"))) {
+    entry->releaseUrl.clear();
+  }
   entry->asset         = {};
   entry->sha256Asset   = {};
 
@@ -343,6 +357,9 @@ bool PluginCatalog::loadCache() {
       rel.value(QStringLiteral("state")).toInt());
     entry.latestVersion = rel.value(QStringLiteral("version")).toString();
     entry.releaseUrl    = rel.value(QStringLiteral("url")).toString();
+    if (!entry.releaseUrl.startsWith(QStringLiteral("https://github.com/"))) {
+      entry.releaseUrl.clear();
+    }
     entry.releaseError  = rel.value(QStringLiteral("error")).toString();
     entry.asset         = assetFromJson(rel.value(QStringLiteral("asset")).toObject());
     entry.sha256Asset   = assetFromJson(rel.value(QStringLiteral("sha256")).toObject());

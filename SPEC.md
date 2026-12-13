@@ -1908,8 +1908,12 @@ dlopen 中の差し替えは避けたい。そこで導入・更新・削除は�
   ダイアログに表示する。1 件の項目は `id` (= `pluginId()`) / `repo`
   (`owner/farman-plugin-<name>`) / `kind` (`viewer` | `archive`) / `fileName` (配布
   ファイル名の基底。導入済みファイルとの突き合わせに使う) / `minFarmanVersion` /
-  `name`・`description` (`ja` / `en`)。必須項目の欠けた項目・未知の種別・`owner/repo`
-  形式でない repo は無視する。Web サイトのプラグインページ (`docs/plugins/index.html`)
+  `name`・`description` (`ja` / `en`)。必須項目の欠けた項目・未知の種別・`mashsoft-jp/<repo>`
+  形式でない repo (所有者が公式の `mashsoft-jp` 以外、`.` / `..` を含む) は無視する。
+  マニフェストはネットワークから取るので、サイトや DNS が乗っ取られても攻撃者の
+  リポジトリへ向けられないよう、所有者を固定している。詳細ダイアログの値は
+  プレーンテキストで表示し、リンクは http / https のものだけにする (リリース
+  ページの URL は `https://github.com/` のものだけ使う)。Web サイトのプラグインページ (`docs/plugins/index.html`)
   は説明・スクリーンショット・更新履歴を手書きで持つので、**公式プラグインを増やす
   ときはページのカードとマニフェストの両方に足す**。
 - **最新リリース**: 各プラグインについて GitHub Releases API
