@@ -701,6 +701,12 @@ public:
   //   5. settingsChanged() を emit
   //   呼出元 (Settings ダイアログ等) は emit 後に自分の UI を再構築する。
   bool importFrom(const QString& path, QString* errorOut = nullptr);
+  // 読み込み済みの中身から取り込む (確認ダイアログに出した内容と、実際に取り込む
+  // 内容を同じにするため。ファイルを読み直すと間に差し替えられうる)。
+  // 外部プラグインの許可 (allowExternalPlugins) と読み込み先 (pluginsDirectory) は
+  // 取り込まず、今の値を残す (細工した設定ファイルで任意のフォルダの DLL を
+  // 読み込ませないため)。
+  bool importFromData(const QByteArray& data, QString* errorOut = nullptr);
 
 signals:
   void settingsChanged() const;

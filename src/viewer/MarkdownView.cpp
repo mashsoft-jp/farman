@@ -227,7 +227,7 @@ void MarkdownView::setupUi() {
   m_sourcePane->hide();
   m_sourcePane->installEventFilter(this);
 
-  m_browser = new QTextBrowser(m_splitter);
+  m_browser = new SafeLinks::SafeTextBrowser(m_splitter, /*allowLocalImages=*/true);
   // リンクはクリックで OS 既定ブラウザ。開くのは http / https / mailto だけ
   // (ファイルの中身は信頼できないので、任意の URL スキームを OS に渡さない)。
   SafeLinks::install(m_browser);

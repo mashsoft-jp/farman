@@ -650,20 +650,27 @@ void GeneralTab::onImportAllSettings() {
 
   // 設定ファイルには外部コマンド (ターミナル / エディタ / ユーザーコマンド) が
   // 入っており、取り込むとそのまま実行されうる。中身を確認できるよう一覧を添える。
-  QString commandsNote;
+  // ファイルは 1 回だけ読み、確認に出した中身をそのまま取り込む。
+  QByteArray data;
   {
     QFile f(path);
-    if (f.open(QIODevice::ReadOnly)) {
-      const QJsonObject root = QJsonDocument::fromJson(f.readAll()).object();
-      QList<UserCommand> cmds;
-      for (const QJsonValue& v : root.value(QStringLiteral("userCommands")).toArray()) {
-        if (v.isObject()) cmds.append(userCommandFromJson(v.toObject()));
-      }
-      if (!cmds.isEmpty()) {
-        commandsNote = QStringLiteral("\n\n")
-          + tr("External commands in this file (they will be run from the Tools menu):")
-          + QLatin1Char('\n') + describeUserCommands(cmds);
-      }
+    if (!f.open(QIODevice::ReadOnly)) {
+      warn(this, tr("Import Settings"), tr("Cannot open file: %1").arg(path));
+      return;
+    }
+    data = f.readAll();
+  }
+  QString commandsNote;
+  {
+    const QJsonObject root = QJsonDocument::fromJson(data).object();
+    QList<UserCommand> cmds;
+    for (const QJsonValue& v : root.value(QStringLiteral("userCommands")).toArray()) {
+      if (v.isObject()) cmds.append(userCommandFromJson(v.toObject()));
+    }
+    if (!cmds.isEmpty()) {
+      commandsNote = QStringLiteral("\n\n")
+        + tr("External commands in this file (they will be run from the Tools menu):")
+        + QLatin1Char('\n') + describeUserCommands(cmds);
     }
   }
   if (!confirm(this, tr("Import Settings"),
@@ -676,7 +683,7 @@ void GeneralTab::onImportAllSettings() {
   }
 
   QString err;
-  if (!Settings::instance().importFrom(path, &err)) {
+  if (!Settings::instance().importFromData(data, &err)) {
     warn(this, tr("Import Settings"), err);
     return;
   }

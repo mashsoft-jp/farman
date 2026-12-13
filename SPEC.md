@@ -1623,7 +1623,7 @@ Binary / Media) は `IViewerPlugin` 実装として登録されており、同�
 アプリ同梱の `plugins/viewers` 相当ディレクトリに配置してロードする。
 同梱ディレクトリとして探すのは、macOS は `.app/Contents/PlugIns/viewers`、
 Windows は exe と同じフォルダの `plugins\viewers`、Linux は exe 隣の
-`plugins/viewers` と (exe が `bin/` にあるときだけ) `../plugins/viewers` に限る
+`plugins/viewers` と (exe が `usr/bin/` か `/opt/farman/bin/` にあるときだけ) `../plugins/viewers` に限る
 (アーカイブプラグインの `archives` も同じ)。同梱扱いは外部プラグイン許可の
 設定を経ずに読み込むため、ポータブル版の親フォルダなど第三者が置ける場所は
 探さない。
@@ -2580,8 +2580,12 @@ Display Formats へ移動済み。ビュアー固有の設定は Viewers カテ�
   まとめた `settings.json` 全部の dump) を Settings → General → 「バックアップ /
   復元」グループから利用可能。`Settings::exportTo(path)` は save() で
   in-memory を確定してから `settings.json` を path にコピー。
-  `Settings::importFrom(path)` は JSON parse + `version` 必須チェック →
-  `settings.json` を上書き → `load()` → `settingsChanged()` 発火。
+  `Settings::importFromData(data)` は JSON parse + `version` 必須チェック →
+  `settings.json` を上書き → `load()` → `settingsChanged()` 発火。ファイルは
+  確認ダイアログを出す前に 1 回だけ読み、確認した中身をそのまま取り込む。
+  外部プラグインの許可 (`allowExternalPlugins`) と読み込み先 (`pluginsDirectory`)
+  は取り込まず今の値を残す (細工した設定ファイルで任意のフォルダの DLL を
+  読み込ませないため)。
   ダイアログの未保存編集はインポート確認時の警告で予告して破棄する。
 
 ---
@@ -2754,7 +2758,23 @@ OS 別の現状:
 その場でスクロールする。
 
 設定一式のインポートと外部コマンドのインポートでは、取り込まれる外部コマンド
-(プログラムと引数) の一覧を確認ダイアログに表示する。
+(プログラムと引数、作業フォルダ) の一覧を確認ダイアログに表示する。改行・制御
+文字・書字方向の制御文字は `\uXXXX` で見える形にする。
+
+リリースノート・新機能・ヒントの表示 (`SafeLinks::SafeTextBrowser`) は、アプリ
+内蔵 (qrc) 以外の画像やリソースを読まない。Markdown ビュアーは、ファイルの
+フォルダ基準の相対パスで指した通常ファイル (32 MiB まで) の画像だけ読み、絶対
+パス・UNC・URL・FIFO などは読まない (表示しただけで SMB 接続や GUI の停止が
+起きないように)。
+
+確認・通知ダイアログ (`utils/Dialogs`) の本文と、プラグイン詳細の値は
+プレーンテキストで表示する (ファイル名や外部由来の文字列をリッチテキストとして
+解釈させない)。
+
+Windows で外部コマンドのプログラムがバッチファイル (`.bat` / `.cmd`。拡張子なしで
+PATH から解決したものも) のときは、`&` `|` `<` `>` `^` `%` `"` や改行を含む引数を
+渡さずにエラーにする (cmd.exe が解釈し直すため、ファイル名でコマンドを
+注入できる)。
 
 ## 自動アップデート
 

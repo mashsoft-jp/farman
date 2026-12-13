@@ -66,7 +66,7 @@ TipsDialog::TipsDialog(QWidget* parent)
   m_titleLabel->setWordWrap(true);
   outer->addWidget(m_titleLabel);
 
-  m_bodyView = new QTextBrowser(this);
+  m_bodyView = new SafeLinks::SafeTextBrowser(this);
   SafeLinks::install(m_bodyView);
   m_bodyView->setFrameShape(QFrame::NoFrame);
   // 本文 (特に太字のキー) を読みやすくするため、大きめにする (見出しの 1.4 倍よりは小さく)。

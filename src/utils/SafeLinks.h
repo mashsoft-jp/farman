@@ -1,7 +1,8 @@
 #pragma once
 
+#include <QTextBrowser>
+
 class QLabel;
-class QTextBrowser;
 class QUrl;
 
 namespace Farman {
@@ -28,6 +29,23 @@ void install(QTextBrowser* browser);
 
 // QLabel (リッチテキスト) のリンクを SafeLinks::open 経由にする。
 void install(QLabel* label);
+
+// 画像などのリソースを勝手に読みに行かない QTextBrowser。
+// 既定の QTextBrowser は Markdown の `![](\\\\host\\share\\x.png)` や
+// `![](/dev/zero)` もそのまま QFile で開くため、プレビューを表示しただけで
+// Windows では SMB 接続 (NTLM 認証情報の送信) が起き、Unix では GUI が固まる。
+//   - qrc (`:/`・`qrc:`) のリソースは常に読む
+//   - allowLocalImages = true のときだけ、searchPaths 基準の相対パスで指した
+//     通常ファイル (上限 32 MiB) の画像を読む。絶対パス・UNC・URL は読まない
+//   - それ以外は読まない (空を返す)
+class SafeTextBrowser : public QTextBrowser {
+ public:
+  explicit SafeTextBrowser(QWidget* parent = nullptr, bool allowLocalImages = false);
+  QVariant loadResource(int type, const QUrl& name) override;
+
+ private:
+  bool m_allowLocalImages = false;
+};
 
 } // namespace SafeLinks
 } // namespace Farman

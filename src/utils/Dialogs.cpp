@@ -40,6 +40,9 @@ void setupSingleOk(FarmanMessageBox& box, QMessageBox::Icon icon,
                    const QString& title, const QString& text) {
   box.setIcon(icon);
   box.setWindowTitle(title);
+  // 本文にはファイル名や外部由来の文字列が入るので、リッチテキストとして
+  // 解釈させない (`<img src="//host/x">` のような名前で外部に接続させない)。
+  box.setTextFormat(Qt::PlainText);
   box.setText(text);
   auto* okBtn = box.addButton(QObject::tr("OK"), QMessageBox::AcceptRole);
   applyAltShortcut(okBtn, Qt::Key_O);
@@ -62,6 +65,9 @@ bool confirm(QWidget* parent,
   // 確認ダイアログの視認性にはタイトル + 本文で十分なため省く。
   box.setIcon(QMessageBox::NoIcon);
   box.setWindowTitle(title);
+  // 本文にはファイル名や外部由来の文字列が入るので、リッチテキストとして
+  // 解釈させない (`<img src="//host/x">` のような名前で外部に接続させない)。
+  box.setTextFormat(Qt::PlainText);
   box.setText(text);
   auto* noBtn  = box.addButton(QObject::tr("No"),  QMessageBox::RejectRole);
   auto* yesBtn = box.addButton(QObject::tr("Yes"), QMessageBox::AcceptRole);
@@ -123,6 +129,9 @@ int choose(QWidget* parent,
   FarmanMessageBox box(parent);
   box.setIcon(toQmIcon(icon));
   box.setWindowTitle(title);
+  // 本文にはファイル名や外部由来の文字列が入るので、リッチテキストとして
+  // 解釈させない (`<img src="//host/x">` のような名前で外部に接続させない)。
+  box.setTextFormat(Qt::PlainText);
   box.setText(text);
 
   QList<QAbstractButton*> btns;

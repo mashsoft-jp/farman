@@ -4551,6 +4551,10 @@ What would you like to do?</source>
 <context>
     <name>Farman::GeneralTab</name>
     <message>
+        <source>Cannot open file: %1</source>
+        <translation>ファイルを開けません: %1</translation>
+    </message>
+    <message>
         <source>External commands in this file (they will be run from the Tools menu):</source>
         <translation>このファイルに含まれる外部コマンド (ツールメニューから実行されます):</translation>
     </message>
@@ -11248,6 +11252,10 @@ External: ファイル毎に独立したウィンドウを開く (複数並べ�
 </context>
 <context>
     <name>QObject</name>
+    <message>
+        <source>External command &quot;%1&quot; is a batch file, and an argument contains characters that cmd.exe would interpret (&amp; | &lt; &gt; ^ % &quot;). It was not run: %2</source>
+        <translation>外部コマンド「%1」はバッチファイルで、引数に cmd.exe が解釈する文字 (&amp; | &lt; &gt; ^ % &quot;) が含まれているため実行しませんでした: %2</translation>
+    </message>
     <message>
         <location filename="../src/ui/FileListPane.cpp" line="1100"/>
         <source>Name</source>

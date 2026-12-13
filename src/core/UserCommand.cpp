@@ -185,6 +185,28 @@ QStringList splitArgsTemplate(const QString& line) {
   return QProcess::splitCommand(line);
 }
 
+namespace {
+
+// 確認表示用に、改行・制御文字・書字方向の制御文字 (表示順を入れ替えて中身を
+// 偽装できる) を \uXXXX の形で見えるようにする。
+QString visibleText(const QString& s) {
+  QString out;
+  out.reserve(s.size());
+  for (const QChar c : s) {
+    const char16_t u = c.unicode();
+    const bool bidi = (u >= 0x202A && u <= 0x202E) || (u >= 0x2066 && u <= 0x2069)
+                   || u == 0x200E || u == 0x200F || u == 0x061C;
+    if (u < 0x20 || u == 0x7F || bidi) {
+      out += QStringLiteral("\\u%1").arg(uint(u), 4, 16, QLatin1Char('0'));
+    } else {
+      out += c;
+    }
+  }
+  return out;
+}
+
+} // namespace
+
 QString describeUserCommands(const QList<UserCommand>& cmds, int maxLines) {
   QStringList lines;
   int shown = 0;
@@ -193,7 +215,11 @@ QString describeUserCommands(const QList<UserCommand>& cmds, int maxLines) {
     QString line = c.program;
     const QString args = joinArgsTemplate(c.argsTemplate);
     if (!args.isEmpty()) line += QLatin1Char(' ') + args;
-    lines << QStringLiteral("• %1: %2").arg(c.name, line);
+    QString text = QStringLiteral("• %1: %2").arg(visibleText(c.name), visibleText(line));
+    if (!c.workingDirTemplate.isEmpty()) {
+      text += QStringLiteral(" [%1]").arg(visibleText(c.workingDirTemplate));
+    }
+    lines << text;
     ++shown;
   }
   if (cmds.size() > shown) {

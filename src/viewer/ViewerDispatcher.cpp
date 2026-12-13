@@ -131,8 +131,12 @@ QStringList ViewerDispatcher::bundledPluginDirectories() const {
   // (usr/bin/farman → usr/plugins/viewers)。親を見るのは exe が bin/ に
   // あるときだけ。
   dirs.append(QDir(appDirPath).filePath(QStringLiteral("plugins/viewers")));
+  // 親を見るのは AppImage (…/usr/bin) と .deb (/opt/farman/bin) の配置だけ。
+  // `~/bin/farman` のような置き方で `~/plugins` を同梱扱いで読まないように。
   QDir parentDir(appDirPath);
-  if (parentDir.dirName() == QLatin1String("bin") && parentDir.cdUp()) {
+  if (parentDir.dirName() == QLatin1String("bin") && parentDir.cdUp()
+      && (parentDir.dirName() == QLatin1String("usr")
+          || parentDir.absolutePath() == QLatin1String("/opt/farman"))) {
     dirs.append(parentDir.filePath(QStringLiteral("plugins/viewers")));
   }
 #endif

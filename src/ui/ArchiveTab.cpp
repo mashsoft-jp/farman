@@ -527,6 +527,8 @@ void ArchiveTab::showFormatDetails(int row) {
 
   auto addField = [&dialog, form](const QString& label, const QString& value) {
     auto* v = new QLabel(value.isEmpty() ? QStringLiteral("-") : value, &dialog);
+    // 値はプラグインのメタデータ由来なので、リッチテキストとして解釈させない。
+    v->setTextFormat(Qt::PlainText);
     v->setWordWrap(true);
     v->setTextInteractionFlags(Qt::TextSelectableByMouse);
     form->addRow(label, v);

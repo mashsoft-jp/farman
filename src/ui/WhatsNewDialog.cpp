@@ -22,7 +22,7 @@ WhatsNewDialog::WhatsNewDialog(const QString& version, const QString& markdown,
 
   auto* outer = new QVBoxLayout(this);
 
-  m_notesView = new QTextBrowser(this);
+  m_notesView = new SafeLinks::SafeTextBrowser(this);
   SafeLinks::install(m_notesView);
   // 生の "<...>" が HTML タグ扱いされて以降の本文が消えるのを防ぐ
   // (MarkdownSanitize.h のコメント参照)。

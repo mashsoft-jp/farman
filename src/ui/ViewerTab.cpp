@@ -444,6 +444,8 @@ void ViewerTab::showPluginDetails(int row) {
   auto addField = [&dialog, form](const QString& label, const QString& value) {
     auto* valueLabel = new QLabel(value.isEmpty() ? QStringLiteral("-") : value,
                                   &dialog);
+    // 値はプラグインのメタデータ由来なので、リッチテキストとして解釈させない。
+    valueLabel->setTextFormat(Qt::PlainText);
     valueLabel->setWordWrap(true);
     valueLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);
     form->addRow(label, valueLabel);

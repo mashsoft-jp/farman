@@ -5,6 +5,7 @@
 #include <QFileInfo>
 #include <QFileInfoList>
 #include <QFile>
+#include <QSaveFile>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonArray>
@@ -1935,8 +1936,6 @@ bool Settings::exportTo(const QString& path, QString* errorOut) const {
 }
 
 bool Settings::importFrom(const QString& path, QString* errorOut) {
-  // path を読み込んで簡易検証してから settings.json を上書きし、
-  // load() で in-memory を再構築する。
   QFile in(path);
   if (!in.open(QIODevice::ReadOnly)) {
     if (errorOut) *errorOut = QObject::tr("Cannot open file: %1").arg(path);
@@ -1944,7 +1943,12 @@ bool Settings::importFrom(const QString& path, QString* errorOut) {
   }
   const QByteArray data = in.readAll();
   in.close();
+  return importFromData(data, errorOut);
+}
 
+bool Settings::importFromData(const QByteArray& data, QString* errorOut) {
+  // 中身を簡易検証してから settings.json を上書きし、load() で in-memory を
+  // 再構築する。
   QJsonParseError perr;
   const QJsonDocument doc = QJsonDocument::fromJson(data, &perr);
   if (perr.error != QJsonParseError::NoError || !doc.isObject()) {
@@ -1952,21 +1956,26 @@ bool Settings::importFrom(const QString& path, QString* errorOut) {
                                 .arg(perr.errorString());
     return false;
   }
-  const QJsonObject root = doc.object();
+  QJsonObject root = doc.object();
   if (!root.contains("version")) {
     if (errorOut) *errorOut = QObject::tr("Missing \"version\" field — not a farman settings file?");
     return false;
   }
+  // 外部プラグインを読み込むかどうかと、その場所は取り込まない (今の値のまま)。
+  {
+    QJsonObject behavior = root.value("behavior").toObject();
+    behavior["allowExternalPlugins"] = m_allowExternalPlugins;
+    behavior["pluginsDirectory"] = m_pluginsDirectory;
+    root["behavior"] = behavior;
+  }
 
-  // settings.json を上書き。AppConfigLocation が無ければ作る。
+  // settings.json を書き換える。AppConfigLocation が無ければ作る。
   const QString dst = settingsFilePath();
   const QFileInfo dstInfo(dst);
   QDir().mkpath(dstInfo.absolutePath());
-  if (QFile::exists(dst) && !QFile::remove(dst)) {
-    if (errorOut) *errorOut = QObject::tr("Cannot replace existing settings file: %1").arg(dst);
-    return false;
-  }
-  if (!QFile::copy(path, dst)) {
+  QSaveFile out(dst);
+  if (!out.open(QIODevice::WriteOnly)
+      || out.write(QJsonDocument(root).toJson()) < 0 || !out.commit()) {
     if (errorOut) *errorOut = QObject::tr("Failed to install imported settings file");
     return false;
   }

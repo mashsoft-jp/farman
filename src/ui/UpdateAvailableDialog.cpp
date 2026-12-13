@@ -43,7 +43,7 @@ UpdateAvailableDialog::UpdateAvailableDialog(const QString& currentVersion,
   outer->addWidget(header);
 
   // ── リリースノート (Markdown を QTextBrowser でレンダリング) ──
-  m_notesView = new QTextBrowser(this);
+  m_notesView = new SafeLinks::SafeTextBrowser(this);
   SafeLinks::install(m_notesView);
   if (!release.body.isEmpty()) {
     // 本文は GitHub のリリースノート (ネットワーク越しの外部文字列)。生の
