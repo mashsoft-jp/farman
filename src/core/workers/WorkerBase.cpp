@@ -7,6 +7,22 @@
 
 namespace Farman {
 
+namespace {
+
+// パス区切りを含まない 1 要素のファイル名か (`.` / `..` / 空も不可)。
+bool isPlainFileName(const QString& name) {
+  if (name.isEmpty() || name == QLatin1String(".") || name == QLatin1String("..")) return false;
+  if (name.contains(QLatin1Char('/')) || name.contains(QLatin1Char('\\'))) return false;
+  if (name.contains(QChar(0))) return false;
+#ifdef Q_OS_WIN
+  if (name.contains(QLatin1Char(':'))) return false;
+  if (name.endsWith(QLatin1Char('.')) || name.endsWith(QLatin1Char(' '))) return false;
+#endif
+  return true;
+}
+
+} // namespace
+
 WorkerBase::WorkerBase(QObject* parent) : QThread(parent) {
 }
 
@@ -76,8 +92,14 @@ OverwriteResolution WorkerBase::resolveOverwrite(
           break;
         case OverwriteDecision::Action::Rename: {
           resolution.action = OverwriteResolution::Action::Rename;
-          const QString parent = QFileInfo(dstPath).absolutePath();
-          resolution.targetPath = parent + "/" + decision.newName;
+          // 新しい名前は 1 要素のファイル名だけ受け付ける (`../x` や `a/b` で
+          // 別の場所に書かせない)。不正ならこの項目はスキップする。
+          if (isPlainFileName(decision.newName)) {
+            const QString parent = QFileInfo(dstPath).absolutePath();
+            resolution.targetPath = parent + "/" + decision.newName;
+          } else {
+            resolution.action = OverwriteResolution::Action::Skip;
+          }
           break;
         }
         case OverwriteDecision::Action::Skip:
@@ -98,9 +120,18 @@ OverwriteResolution WorkerBase::resolveOverwrite(
 }
 
 WorkerBase::ExtractTarget WorkerBase::resolveExtractTarget(
-    const QString& srcLabel, QString& dstPath, bool entryIsDir, QString* error) {
+    const QString& srcLabel, const QString& rootDir, QString& dstPath, bool entryIsDir,
+    QString* error) {
   // リネーム先がさらに既存と衝突したら、もう一度確認する (上限付き)。
   for (int attempt = 0; attempt < 100; ++attempt) {
+    // 途中にリンクがあると、存在確認も削除も書き込みもリンクの先 (展開先の外)
+    // に及ぶので拒否する。
+    if (FsLink::hasLinkInParents(rootDir, dstPath)) {
+      if (error) {
+        *error = QStringLiteral("Refused to extract through a symbolic link: %1").arg(dstPath);
+      }
+      return ExtractTarget::Error;
+    }
     if (!FsLink::entryExists(dstPath)) return ExtractTarget::Proceed;
 
     const QFileInfo fi(dstPath);

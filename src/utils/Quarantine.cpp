@@ -62,7 +62,7 @@ QByteArray read(const QString& path) {
 bool apply(const QString& path, const QByteArray& data) {
   if (data.isEmpty()) return true;
   const QFileInfo fi(path);
-  if (fi.isSymLink()) return false;
+  if (fi.isSymbolicLink() || fi.isJunction()) return false;
 #if defined(Q_OS_MACOS)
   const QByteArray p = QFile::encodeName(path);
   auto set = [&]() {

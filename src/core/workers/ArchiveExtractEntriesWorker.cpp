@@ -6,6 +6,7 @@
 #include "utils/FsLink.h"
 #include "utils/Quarantine.h"
 #include <QDir>
+#include <QHash>
 #include <QFile>
 #include <QFileInfo>
 #include <QSet>
@@ -88,6 +89,9 @@ void ArchiveExtractEntriesWorker::run() {
   // ダウンロード由来の印 (quarantine / Mark-of-the-Web) を展開物に引き継ぐ。
   const QByteArray quarantine = Quarantine::read(m_archivePath);
   QSet<QString> quarantineDone;
+  // この展開で書き出した通常ファイル: 本来の展開先パス → 実際に書いたパス
+  // (リネームした場合は新しい名前)。ハードリンクのリンク先の解決に使う。
+  QHash<QString, QString> written;
 
   // 高速判定用に Set 化。selectedDirs は trailing '/' 付きの prefix にして
   // startsWith でも使えるようにしておく。
@@ -166,7 +170,7 @@ void ArchiveExtractEntriesWorker::run() {
       // 既存のファイルとぶつかったらコピーと同じ上書き確認をする。
       QString conflictError;
       const ExtractTarget target = resolveExtractTarget(
-        entryLabel(entryPath), destPath, e.isDir, &conflictError);
+        entryLabel(entryPath), destDir, destPath, e.isDir, &conflictError);
       if (target == ExtractTarget::Cancel) { requestCancel(); success = false; break; }
       if (target == ExtractTarget::Skip) continue;
       if (target == ExtractTarget::Error) {
@@ -313,33 +317,15 @@ void ArchiveExtractEntriesWorker::run() {
       success = false;
       continue;
     }
-    // 既存のファイルとぶつかったらコピーと同じ上書き確認をする (以前は
-    // libarchive が黙って置き換えていた)。リネームなら destPath が変わる。
-    {
-      QString conflictError;
-      const ExtractTarget target = resolveExtractTarget(
-        entryLabel(entryPath), destPath,
-        archive_entry_filetype(entry) == AE_IFDIR, &conflictError);
-      if (target == ExtractTarget::Cancel) { requestCancel(); success = false; break; }
-      if (target == ExtractTarget::Skip) continue;
-      if (target == ExtractTarget::Error) {
-        emit errorOccurred(entryPath, conflictError);
-        success = false;
-        continue;
-      }
-    }
-#ifdef Q_OS_WIN
-    archive_entry_copy_pathname_w(entry, asWChar(destPath));
-#else
-    archive_entry_set_pathname(entry, destPath.toUtf8().constData());
-#endif
-
     // ハードリンク: リンク先 (アーカイブ内パス) もエントリと同じ規則で destDir
-    // 配下へ写像・検証して書き換える (ArchiveExtractWorker と同じ理由)。
+    // 配下へ写像し、この展開で実際に書き出したファイルの最終パスに限る
+    // (ArchiveExtractWorker と同じ理由。展開先はユーザーの既存フォルダそのもの
+    // なので、既存ファイルへのリンクを許すと中身を書き換えられる)。
     // 先頭 '/' は readEntryPath と違って落とさない (絶対パスは拒否する)。
-    // カレントアーカイブ内ディレクトリの外を指すリンクは、リンク先が展開されない
-    // ので作れない。これも拒否する。
+    // カレントアーカイブ内ディレクトリの外を指すリンクも拒否する。
+    // 検証は上書き確認 (既存の削除) より前に済ませる。
     QString linkName = decodeArchiveHardlinkName(entry, nameEncoding);
+    QString linkFinal;
     if (!linkName.isNull()) {
       while (linkName.endsWith(QLatin1Char('/'))) linkName.chop(1);
       QString linkRel = linkName;
@@ -354,13 +340,43 @@ void ArchiveExtractEntriesWorker::run() {
       }
       const QString linkDest =
         linkOk ? ArchivePath::safeJoinExtractPath(destDir, linkRel) : QString();
-      if (linkDest.isEmpty() || FsLink::isLink(linkDest)) {
+      linkFinal = linkDest.isEmpty() ? QString() : written.value(linkDest);
+      if (linkFinal.isEmpty() || FsLink::isLink(linkFinal)
+          || FsLink::hasLinkInParents(destDir, linkFinal)) {
         emit errorOccurred(entryPath,
           QStringLiteral("Refused unsafe hard link target: %1").arg(linkName));
         success = false;
         continue;
       }
-      setArchiveEntryHardlink(entry, linkDest);
+    }
+    const QString origDest = destPath;
+    // 既存のファイルとぶつかったらコピーと同じ上書き確認をする (以前は
+    // libarchive が黙って置き換えていた)。リネームなら destPath が変わる。
+    {
+      QString conflictError;
+      const ExtractTarget target = resolveExtractTarget(
+        entryLabel(entryPath), destDir, destPath,
+        archive_entry_filetype(entry) == AE_IFDIR, &conflictError);
+      if (target == ExtractTarget::Cancel) { requestCancel(); success = false; break; }
+      if (target == ExtractTarget::Skip) continue;
+      if (target == ExtractTarget::Error) {
+        emit errorOccurred(entryPath, conflictError);
+        success = false;
+        continue;
+      }
+    }
+#ifdef Q_OS_WIN
+    archive_entry_copy_pathname_w(entry, asWChar(destPath));
+#else
+    archive_entry_set_pathname(entry, destPath.toUtf8().constData());
+#endif
+    if (!linkName.isNull()) {
+      if (archive_entry_size(entry) > 0) {
+        // データ付きのハードリンクはリンクせず、普通のファイルとして書く。
+        archive_entry_set_hardlink(entry, nullptr);
+      } else {
+        setArchiveEntryHardlink(entry, linkFinal);
+      }
     }
 
     progress.currentFile = destPath;
@@ -384,6 +400,10 @@ void ArchiveExtractEntriesWorker::run() {
                          QString::fromUtf8(archive_error_string(dst)));
       success = false;
       break;
+    }
+    // ハードリンクのリンク先にできるのは、この展開で書いた通常ファイルだけ。
+    if (hr >= ARCHIVE_OK && archive_entry_filetype(entry) == AE_IFREG) {
+      written.insert(origDest, destPath);
     }
     // シンボリックリンク自体には付けない (リンク先を書き換えないため)。
     if (archive_entry_filetype(entry) != AE_IFLNK) {

@@ -208,7 +208,10 @@ bool isSafeWindowsPathSegment(const QString& part) {
   if (kDevices.contains(stem)) return false;
   if (stem.size() == 4
       && (stem.startsWith(QLatin1String("COM")) || stem.startsWith(QLatin1String("LPT")))
-      && stem.at(3) >= QLatin1Char('0') && stem.at(3) <= QLatin1Char('9')) {
+      && ((stem.at(3) >= QLatin1Char('0') && stem.at(3) <= QLatin1Char('9'))
+          // 上付きの ¹ ² ³ も COM / LPT のデバイス名になる
+          || stem.at(3) == QChar(0x00B9) || stem.at(3) == QChar(0x00B2)
+          || stem.at(3) == QChar(0x00B3))) {
     return false;
   }
   return true;

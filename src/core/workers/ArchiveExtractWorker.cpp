@@ -6,6 +6,7 @@
 #include "utils/FsLink.h"
 #include "utils/Quarantine.h"
 #include <QDir>
+#include <QHash>
 #include <QSet>
 #include <QFileInfo>
 #include <QString>
@@ -68,6 +69,9 @@ void ArchiveExtractWorker::run() {
   // ダウンロード由来の印 (quarantine / Mark-of-the-Web) を展開物に引き継ぐ。
   const QByteArray quarantine = Quarantine::read(m_archivePath);
   QSet<QString> quarantineDone;
+  // この展開で書き出した通常ファイル: 本来の展開先パス → 実際に書いたパス
+  // (リネームした場合は新しい名前)。ハードリンクのリンク先の解決に使う。
+  QHash<QString, QString> written;
 
   // ── アーカイブプラグイン委譲 (全展開) ──────────
   // 拡張子をアーカイブプラグイン (例 lzh) が所有していれば、エントリ列挙 →
@@ -107,7 +111,7 @@ void ArchiveExtractWorker::run() {
       QString writePath = destPath;
       QString conflictError;
       const ExtractTarget target = resolveExtractTarget(
-        entryLabel(e.pathInArchive), writePath, e.isDir, &conflictError);
+        entryLabel(e.pathInArchive), outputDir, writePath, e.isDir, &conflictError);
       if (target == ExtractTarget::Cancel) { requestCancel(); success = false; break; }
       if (target == ExtractTarget::Skip) continue;
       if (target == ExtractTarget::Error) {
@@ -221,12 +225,32 @@ void ArchiveExtractWorker::run() {
       success = false;
       continue;
     }
+    // ハードリンク: リンク先 (アーカイブ内パス) を、この展開で実際に書き出した
+    // ファイルの最終パスへ写像する。libarchive はリンク先を検証せず link(2) に
+    // 渡すので、そのままでは展開先の外や展開先に元からあったファイル (ユーザーの
+    // 既存ファイル) へリンクされ、データ付きのハードリンクならその中身を書き換え
+    // られる。この展開で書いていない (スキップした・存在しない) リンク先は拒否する。
+    // 検証は上書き確認 (既存の削除) より前に済ませる。
+    const QString linkName = decodeArchiveHardlinkName(entry, nameEncoding);
+    QString linkFinal;
+    if (!linkName.isNull()) {
+      const QString linkDest = ArchivePath::safeJoinExtractPath(outputDir, linkName);
+      linkFinal = linkDest.isEmpty() ? QString() : written.value(linkDest);
+      if (linkFinal.isEmpty() || FsLink::isLink(linkFinal)
+          || FsLink::hasLinkInParents(outputDir, linkFinal)) {
+        emit errorOccurred(origName,
+          QStringLiteral("Refused unsafe hard link target: %1").arg(linkName));
+        success = false;
+        continue;
+      }
+    }
+    const QString origDest = destPath;
     // 既存のファイルとぶつかったらコピーと同じ上書き確認をする (以前は
     // libarchive が黙って置き換えていた)。リネームなら destPath が変わる。
     {
       QString conflictError;
       const ExtractTarget target = resolveExtractTarget(
-        entryLabel(origName), destPath,
+        entryLabel(origName), outputDir, destPath,
         archive_entry_filetype(entry) == AE_IFDIR, &conflictError);
       if (target == ExtractTarget::Cancel) { requestCancel(); success = false; break; }
       if (target == ExtractTarget::Skip) continue;
@@ -241,22 +265,14 @@ void ArchiveExtractWorker::run() {
 #else
     archive_entry_set_pathname(entry, destPath.toUtf8().constData());
 #endif
-
-    // ハードリンク: リンク先 (アーカイブ内パス) も pathname と同じく検証し、
-    // outputDir 配下の実パスへ書き換える。libarchive はリンク先を検証せず
-    // link(2) に渡すので、そのままだと展開先の外のファイルへのハードリンクを
-    // 作られる。リンク先が既にシンボリックリンクになっている場合も、リンクの先の
-    // 実体へハードリンクされうるので拒否する。
-    const QString linkName = decodeArchiveHardlinkName(entry, nameEncoding);
     if (!linkName.isNull()) {
-      const QString linkDest = ArchivePath::safeJoinExtractPath(outputDir, linkName);
-      if (linkDest.isEmpty() || FsLink::isLink(linkDest)) {
-        emit errorOccurred(origName,
-          QStringLiteral("Refused unsafe hard link target: %1").arg(linkName));
-        success = false;
-        continue;
+      if (archive_entry_size(entry) > 0) {
+        // データ付きのハードリンクはリンクせず、普通のファイルとして書く
+        // (リンクすると、データでリンク先の中身が書き換わる)。
+        archive_entry_set_hardlink(entry, nullptr);
+      } else {
+        setArchiveEntryHardlink(entry, linkFinal);
       }
-      setArchiveEntryHardlink(entry, linkDest);
     }
 
     progress.currentFile = destPath;
@@ -280,6 +296,10 @@ void ArchiveExtractWorker::run() {
                          QString::fromUtf8(archive_error_string(dst)));
       success = false;
       break;
+    }
+    // ハードリンクのリンク先にできるのは、この展開で書いた通常ファイルだけ。
+    if (hr >= ARCHIVE_OK && archive_entry_filetype(entry) == AE_IFREG) {
+      written.insert(origDest, destPath);
     }
     // シンボリックリンク自体には付けない (リンク先を書き換えないため)。
     if (archive_entry_filetype(entry) != AE_IFLNK) {

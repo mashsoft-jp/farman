@@ -83,8 +83,11 @@ protected:
   //   - ディレクトリを書く位置にファイル・リンクがある、既存を消せない → Error
   //     (理由を *error に入れる)
   enum class ExtractTarget { Proceed, Skip, Cancel, Error };
-  ExtractTarget resolveExtractTarget(const QString& srcLabel, QString& dstPath,
-                                     bool entryIsDir, QString* error);
+  // rootDir は展開先のルート。rootDir から dstPath の親までの途中にリンクが
+  // あれば (先に展開したシンボリックリンクを経由する書き込み・削除になるので)
+  // Error にする。
+  ExtractTarget resolveExtractTarget(const QString& srcLabel, const QString& rootDir,
+                                     QString& dstPath, bool entryIsDir, QString* error);
 
   // "foo.txt" → "foo (1).txt", "foo (2).txt" … のように既存ファイルと衝突しない
   // ファイル名を生成して返す（m_autoRenameTemplate を使用）。

@@ -22,11 +22,26 @@ std::filesystem::path toFsPath(const QString& path) {
 } // namespace
 
 bool isLink(const QFileInfo& info) {
-  return info.isSymLink() || info.isJunction();
+  // isSymLink() はエイリアスや .lnk でも true になるので使わない。
+  return info.isSymbolicLink() || info.isJunction();
 }
 
 bool isLink(const QString& path) {
   return isLink(QFileInfo(path));
+}
+
+bool hasLinkInParents(const QString& root, const QString& path) {
+  const QString r = QDir::cleanPath(root);
+  const QString p = QDir::cleanPath(path);
+  const QString prefix = r.endsWith(QLatin1Char('/')) ? r : r + QLatin1Char('/');
+  if (!p.startsWith(prefix)) return true;
+  const QStringList parts = p.mid(prefix.size()).split(QLatin1Char('/'), Qt::SkipEmptyParts);
+  QString cur = r;
+  for (qsizetype i = 0; i + 1 < parts.size(); ++i) {
+    cur += QLatin1Char('/') + parts.at(i);
+    if (isLink(cur)) return true;
+  }
+  return false;
 }
 
 bool entryExists(const QString& path) {
