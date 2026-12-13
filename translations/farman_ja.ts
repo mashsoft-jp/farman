@@ -10480,6 +10480,10 @@ Keybindings are not affected.</source>
         <translation>署名を検証中...</translation>
     </message>
     <message>
+        <source>Fetching checksum...</source>
+        <translation>チェックサムを取得中...</translation>
+    </message>
+    <message>
         <location filename="../src/core/UpdateDownloader.cpp" line="148"/>
         <source>Downloading update...</source>
         <translation>アップデートをダウンロード中...</translation>

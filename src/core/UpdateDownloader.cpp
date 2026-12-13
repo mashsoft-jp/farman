@@ -14,6 +14,7 @@
 #include <QStandardPaths>
 #include <QSysInfo>
 #include <QCoreApplication>
+#include <QTemporaryDir>
 
 namespace Farman {
 
@@ -35,6 +36,103 @@ QString currentArchKey() {
   if (a == QLatin1String("x86_64")) return QStringLiteral("x86_64");
   return a;
 }
+
+// SHA-256 の 16 進表記 (小文字 64 桁) か。
+bool isSha256Hex(const QString& s) {
+  static const QRegularExpression re(QStringLiteral("^[0-9a-f]{64}$"));
+  return re.match(s).hasMatch();
+}
+
+#if defined(Q_OS_MACOS)
+// 外部コマンドを同期実行する。終了コード 0 で true。出力は stdout + stderr。
+bool runTool(const QString& program, const QStringList& args,
+             QString* output = nullptr, int timeoutMs = 120000) {
+  QProcess p;
+  p.setProcessChannelMode(QProcess::MergedChannels);
+  p.start(program, args);
+  if (!p.waitForStarted(10000)) return false;
+  if (!p.waitForFinished(timeoutMs)) {
+    p.kill();
+    p.waitForFinished(5000);
+    return false;
+  }
+  if (output) *output = QString::fromUtf8(p.readAll());
+  return p.exitStatus() == QProcess::NormalExit && p.exitCode() == 0;
+}
+
+// codesign -dv の出力から TeamIdentifier を取り出す。無ければ空。
+QString codeSignTeamId(const QString& bundlePath) {
+  QString out;
+  if (!runTool(QStringLiteral("/usr/bin/codesign"),
+               { QStringLiteral("-dv"), QStringLiteral("--verbose=2"), bundlePath },
+               &out, 30000)) {
+    return QString();
+  }
+  static const QRegularExpression re(QStringLiteral("^TeamIdentifier=(\\S+)$"),
+                                     QRegularExpression::MultilineOption);
+  const QString team = re.match(out).captured(1);
+  return team == QLatin1String("not set") ? QString() : team;
+}
+
+// 実行中の farman.app のパス (…/farman.app)。バンドル外なら空。
+QString runningAppBundlePath() {
+  QDir dir(QCoreApplication::applicationDirPath());  // …/Contents/MacOS
+  if (dir.dirName() != QLatin1String("MacOS")) return QString();
+  if (!dir.cdUp() || !dir.cdUp()) return QString();
+  return dir.absolutePath();
+}
+
+// ダウンロードした DMG の中の farman.app が、実行中の farman と同じ
+// Developer ID (Team ID = expectedTeam) で正しく署名されているかを確かめる。
+// 問題なければ空文字、あればその理由を返す。
+QString verifyMacDmgSignature(const QString& dmgPath, const QString& workDir,
+                              const QString& expectedTeam) {
+  if (expectedTeam.isEmpty()) {
+    return QStringLiteral(
+      "This farman is not signed with a Developer ID, so the update's signature "
+      "cannot be checked. Please download the update manually.");
+  }
+
+  QTemporaryDir mountDir(QDir(workDir).filePath(QStringLiteral("mnt-XXXXXX")));
+  if (!mountDir.isValid()) {
+    return QStringLiteral("Could not create a mount point to verify the update");
+  }
+  QString out;
+  if (!runTool(QStringLiteral("/usr/bin/hdiutil"),
+               { QStringLiteral("attach"), QStringLiteral("-nobrowse"),
+                 QStringLiteral("-noautoopen"), QStringLiteral("-readonly"),
+                 QStringLiteral("-mountpoint"), mountDir.path(), dmgPath },
+               &out)) {
+    return QStringLiteral("Could not mount the downloaded disk image: %1")
+             .arg(out.trimmed());
+  }
+
+  QString reason;
+  const QString app = QDir(mountDir.path()).filePath(QStringLiteral("farman.app"));
+  if (!runTool(QStringLiteral("/usr/bin/codesign"),
+               { QStringLiteral("--verify"), QStringLiteral("--deep"),
+                 QStringLiteral("--strict"), app },
+               &out)) {
+    reason = QStringLiteral("The update's code signature is invalid: %1")
+               .arg(out.trimmed());
+  } else {
+    const QString team = codeSignTeamId(app);
+    if (team != expectedTeam) {
+      reason = QStringLiteral("The update is signed by a different developer "
+                              "(Team ID %1, expected %2)")
+                 .arg(team.isEmpty() ? QStringLiteral("none") : team, expectedTeam);
+    }
+  }
+
+  if (!runTool(QStringLiteral("/usr/bin/hdiutil"),
+               { QStringLiteral("detach"), mountDir.path(), QStringLiteral("-quiet") })) {
+    runTool(QStringLiteral("/usr/bin/hdiutil"),
+            { QStringLiteral("detach"), mountDir.path(), QStringLiteral("-force"),
+              QStringLiteral("-quiet") });
+  }
+  return reason;
+}
+#endif
 
 } // anonymous namespace
 
@@ -87,7 +185,16 @@ void UpdateDownloader::start(const ReleaseInfo& release) {
       QStringLiteral("No matching asset found for %1").arg(pattern));
     return;
   }
-  // 対応する .sha256 (任意)
+  // アセット名はそのまま保存先のファイル名に使うので、パス区切りなどを含む
+  // ものは受け付けない。
+  if (m_asset.name != QFileInfo(m_asset.name).fileName()
+      || m_asset.name.contains(QLatin1Char('\\'))
+      || m_asset.name.startsWith(QLatin1Char('.'))) {
+    emit finished(false,
+      QStringLiteral("Unexpected asset name: %1").arg(m_asset.name));
+    return;
+  }
+  // 対応する .sha256 (必須。無いリリースは検証できないので更新しない)
   const QString sha256Name = m_asset.name + QStringLiteral(".sha256");
   for (const ReleaseAsset& a : release.assets) {
     if (a.name == sha256Name) {
@@ -104,17 +211,19 @@ void UpdateDownloader::start(const ReleaseInfo& release) {
   m_totalBytes    = m_asset.sizeBytes;
 
   if (m_sha256Asset.downloadUrl.isEmpty()) {
-    // SHA256 アセット無し → 検証スキップでそのままダウンロードへ。
-    m_expectedSha256.clear();
-    beginDownload();
-  } else {
-    fetchSha256();
+    // 以前は検証をスキップしてそのまま入れていたが、改ざんされた本体を
+    // 検知できないので、.sha256 の無いリリースは自動更新しない。
+    emit finished(false,
+      QStringLiteral("No checksum (%1) in the release; cannot verify the update")
+        .arg(sha256Name));
+    return;
   }
+  fetchSha256();
 }
 
 void UpdateDownloader::fetchSha256() {
   m_state = State::FetchingSha256;
-  emit phaseChanged(tr("Verifying signature..."));
+  emit phaseChanged(tr("Fetching checksum..."));
   QNetworkRequest req{QUrl(m_sha256Asset.downloadUrl)};
   req.setHeader(QNetworkRequest::UserAgentHeader, QString::fromLatin1(kUserAgent));
   req.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
@@ -131,14 +240,21 @@ void UpdateDownloader::onSha256Finished() {
   m_reply = nullptr;
   reply->deleteLater();
   if (reply->error() != QNetworkReply::NoError) {
-    // SHA256 取得失敗は致命的ではない (.sha256 が release に無いケースもあるので
-    // 検証スキップで本体ダウンロードに進む)。
+    // 取得できなければ検証できないので中止する (以前は検証を飛ばしていた)。
+    m_state = State::Idle;
+    emit finished(false,
+      QStringLiteral("Could not fetch the checksum: %1").arg(reply->errorString()));
+    return;
+  }
+  // 内容は通常 "<hex> <filename>\n" 形式。最初のトークンを 16 進とみなす。
+  const QString body = QString::fromUtf8(reply->read(4096)).trimmed();
+  const int sep = body.indexOf(QRegularExpression(QStringLiteral("\\s")));
+  m_expectedSha256 = (sep > 0 ? body.left(sep) : body).toLower();
+  if (!isSha256Hex(m_expectedSha256)) {
+    m_state = State::Idle;
     m_expectedSha256.clear();
-  } else {
-    // 内容は通常 "<hex> <filename>\n" 形式。最初のトークンを 16 進と仮定。
-    const QString body = QString::fromUtf8(reply->readAll()).trimmed();
-    const int sep = body.indexOf(QRegularExpression(QStringLiteral("\\s")));
-    m_expectedSha256 = (sep > 0 ? body.left(sep) : body).toLower();
+    emit finished(false, QStringLiteral("The checksum file is malformed"));
+    return;
   }
   beginDownload();
 }
@@ -230,6 +346,25 @@ void UpdateDownloader::onAssetFinished() {
     return;
   }
 
+#if defined(Q_OS_MACOS)
+  // SHA-256 は同じリリースから取るので、リリース自体が差し替えられた場合は
+  // 防げない。macOS では中の farman.app が今の farman と同じ Developer ID で
+  // 署名されているかも確かめる (Windows / Linux の配布物は未署名)。
+  emit phaseChanged(tr("Verifying signature..."));
+  const QString currentApp = runningAppBundlePath();
+  const QString sigError = verifyMacDmgSignature(
+    m_savePath, updateCacheDir(),
+    currentApp.isEmpty() ? QString() : codeSignTeamId(currentApp));
+  if (!sigError.isEmpty()) {
+    Logger::instance().error(QStringLiteral("Update signature check failed: %1")
+                               .arg(sigError));
+    QFile::remove(m_savePath);
+    m_state = State::Idle;
+    emit finished(false, sigError);
+    return;
+  }
+#endif
+
   // インストール起動
   m_state = State::Installing;
   emit phaseChanged(tr("Launching installer..."));
@@ -237,10 +372,9 @@ void UpdateDownloader::onAssetFinished() {
 }
 
 bool UpdateDownloader::verifySha256() {
-  if (m_expectedSha256.isEmpty()) {
-    // .sha256 が無いリリース → 検証はスキップ。注意ログを出すのは呼出側で。
-    return true;
-  }
+  // 期待値が無い = 検証できないので失敗扱い (start / onSha256Finished で弾く
+  // ので通常ここには来ない)。
+  if (!isSha256Hex(m_expectedSha256)) return false;
   QFile f(m_savePath);
   if (!f.open(QIODevice::ReadOnly)) return false;
   QCryptographicHash hash(QCryptographicHash::Sha256);
@@ -265,7 +399,8 @@ void UpdateDownloader::runInstall() {
   const QString dmgPath = m_savePath;
   const QString script = QStringLiteral(R"(#!/bin/bash
 set -e
-DMG="%1"
+# パスは引数で受け取る (スクリプト本文に埋め込むとクォートを壊せるため)。
+DMG="$1"
 # 自分自身 (farman プロセス) が終了するのを待ってからインストール開始。
 # Mac は実行中の .app を上書きすると pid 不整合になるため。
 sleep 2
@@ -287,7 +422,7 @@ fi
 /usr/bin/hdiutil detach "$MOUNT" -quiet || true
 # 新版を起動 (任意)
 /usr/bin/open "$INSTALLED"
-)").arg(dmgPath);
+)");
 
   const QString scriptPath = updateCacheDir() + QStringLiteral("/install-mac.sh");
   QFile sf(scriptPath);
@@ -305,7 +440,7 @@ fi
     QFile::ReadOther | QFile::ExeOther);
 
   if (!QProcess::startDetached(QStringLiteral("/bin/bash"),
-                                { scriptPath })) {
+                                { scriptPath, dmgPath })) {
     m_state = State::Idle;
     emit finished(false, QStringLiteral("Failed to launch install script"));
     return;
@@ -339,7 +474,7 @@ fi
   // (AppImage 以外の経路 (例: .deb で /opt/farman/ に展開) で起動された
   //  場合は $APPIMAGE が無いので applicationFilePath() にフォールバック。
   //  ただし deb 経由のアップデートは sudo が要るので失敗する見込み。
-  //  その場合スクリプトのログを /tmp/farman-update.log に残してユーザーが
+  //  その場合スクリプトのログを <キャッシュ>/updates/install-linux.log に残してユーザーが
   //  手動対処できるようにする。)
   QString currentApp = qEnvironmentVariable("APPIMAGE");
   if (currentApp.isEmpty()) {
@@ -352,10 +487,12 @@ fi
   // 閉じデリミタは `)BASH"` のみとなり、シェル中の `)"` シーケンスを
   // 安全に含められる。
   const QString script = QStringLiteral(R"BASH(#!/bin/bash
-exec >/tmp/farman-update.log 2>&1
-echo "[$(date)] farman update: NEW=%1 TARGET=%2"
-NEW="%1"
-TARGET="%2"
+# パスは引数で受け取る (スクリプト本文に埋め込むとクォートを壊せるため)。
+# ログは誰でも書ける /tmp ではなく、ユーザーのキャッシュ領域に置く。
+NEW="$1"
+TARGET="$2"
+exec >"$3" 2>&1
+echo "[$(date)] farman update: NEW=$NEW TARGET=$TARGET"
 sleep 2
 if [ ! -f "$NEW" ]; then
   echo "ERROR: new AppImage not found at $NEW"
@@ -369,7 +506,8 @@ fi
 chmod +x "$TARGET"
 echo "OK: replaced $TARGET, relaunching"
 nohup "$TARGET" >/dev/null 2>&1 &
-)BASH").arg(m_savePath, currentApp);
+)BASH");
+  const QString logPath = updateCacheDir() + QStringLiteral("/install-linux.log");
 
   const QString scriptPath = updateCacheDir() + QStringLiteral("/install-linux.sh");
   QFile sf(scriptPath);
@@ -391,7 +529,8 @@ nohup "$TARGET" >/dev/null 2>&1 &
       .arg(m_savePath, currentApp,
            qEnvironmentVariable("APPIMAGE", QStringLiteral("<unset>"))));
 
-  if (!QProcess::startDetached(QStringLiteral("/bin/bash"), { scriptPath })) {
+  if (!QProcess::startDetached(QStringLiteral("/bin/bash"),
+                               { scriptPath, m_savePath, currentApp, logPath })) {
     m_state = State::Idle;
     emit finished(false, QStringLiteral("Failed to launch install script"));
     return;
