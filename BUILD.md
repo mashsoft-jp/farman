@@ -133,6 +133,22 @@ rm -rf build         # Windows: rmdir /s /q build
   **draft** として公開する。本人が GitHub UI で内容を確認してから
   "Publish release" を押すまで世に出ない運用。
 
+### 同梱する libarchive の版
+
+CI は libarchive を Homebrew / apt / vcpkg 任せにせず、固定した版をビルドして
+同梱する (配布物が既知 CVE のある古い版を抱えないようにするため)。
+
+- 版と tarball の SHA-256 は両ワークフローの `env` (`LIBARCHIVE_VERSION` /
+  `LIBARCHIVE_SHA256`) にある。macOS / Linux は `ci/build-libarchive.sh` が
+  公式リリースの tarball をハッシュ検証してからビルドする。
+- Windows は vcpkg のオーバーレイポート `ci/vcpkg-ports/libarchive` を使う
+  (vcpkg 公式ポートを元に版と SHA512 を差し替えたもの。由来と更新手順は
+  `ci/vcpkg-ports/README.md`)。
+- configure 時 (`-DFARMAN_REQUIRED_LIBARCHIVE_VERSION`) とパッケージ後の
+  同梱物の両方で版を確認し、違えば CI が失敗する。
+- 版を上げるときは、ワークフロー 2 本の `env` とオーバーレイポートを
+  同時に更新する。
+
 ### リリース手順
 
 ```bash

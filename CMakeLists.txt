@@ -39,7 +39,10 @@ find_package(Qt6 REQUIRED COMPONENTS Core Widgets Core5Compat Concurrent Network
 # Apple Silicon は /opt/homebrew、Intel Mac は /usr/local が Homebrew prefix。
 # Universal Binary をビルドするとき、CI 上の Intel ランナーでは /usr/local の
 # 方にライブラリが入るので両方検索する。
-if(APPLE)
+#
+# CI は版を固定してソースからビルドした libarchive を LibArchive_ROOT で渡す
+# (ci/build-libarchive.sh)。そのときは Homebrew 版を探索パスに足さない。
+if(APPLE AND NOT LibArchive_ROOT AND NOT DEFINED ENV{LibArchive_ROOT})
   if(EXISTS /opt/homebrew/opt/libarchive)
     list(APPEND CMAKE_PREFIX_PATH /opt/homebrew/opt/libarchive)
   elseif(EXISTS /usr/local/opt/libarchive)
@@ -47,6 +50,18 @@ if(APPLE)
   endif()
 endif()
 find_package(LibArchive REQUIRED)
+# CI では同梱する libarchive の版を固定している。意図しない版 (ランナーに
+# 元から入っているものなど) を拾ったら、ビルド前に止める。
+set(FARMAN_REQUIRED_LIBARCHIVE_VERSION "" CACHE STRING
+  "Fail the configure unless libarchive is exactly this version (empty: any)")
+if(FARMAN_REQUIRED_LIBARCHIVE_VERSION)
+  if(NOT LibArchive_VERSION VERSION_EQUAL FARMAN_REQUIRED_LIBARCHIVE_VERSION)
+    message(FATAL_ERROR
+      "libarchive ${FARMAN_REQUIRED_LIBARCHIVE_VERSION} is required, but found "
+      "${LibArchive_VERSION} (${LibArchive_INCLUDE_DIRS})")
+  endif()
+endif()
+message(STATUS "libarchive ${LibArchive_VERSION}: ${LibArchive_LIBRARIES}")
 
 # uchardet (Mozilla Universal Charset Detector) — テキストビュアーの
 # エンコード自動判定に使う。Homebrew では keg ではないので pkg-config 経由か

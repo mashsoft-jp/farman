@@ -18,9 +18,10 @@
 #   各 OS で行うこと:
 #     1. Qt 6 を install-qt-action で取得 (キャッシュ有効)
 #     2. libarchive / uchardet をインストール
-#        - macOS:  brew
-#        - Linux:  apt
-#        - Windows: vcpkg (windows-latest にプリインストール済み)
+#        - macOS:  brew (libarchive だけは固定版をソースからビルド)
+#        - Linux:  apt (同上)
+#        - Windows: vcpkg (windows-latest にプリインストール済み。
+#                   libarchive は ci/vcpkg-ports の固定版)
 #     3. cmake configure → build (Release)
 #     4. ビルド成果物を artifact として 14 日保存
 #
@@ -43,6 +44,16 @@ env:
   # (CI の目的はビルド検証なので Qt マイナー差は問題にならない)。
   QT_VERSION: 6.10.3
   BUILD_TYPE: Release
+  # 同梱する libarchive の版。Homebrew / apt / vcpkg 任せだと版が固定されず、
+  # 既知 CVE のある版 (Ubuntu 22.04 の 3.6.0 など) を配布物に抱えるため、
+  # 公式リリースを固定版・SHA-256 検証付きでビルドして使う。
+  #   macOS / Linux: ci/build-libarchive.sh (下の SHA-256 で tarball を検証)
+  #   Windows: vcpkg オーバーレイポート ci/vcpkg-ports/libarchive
+  #            (版と SHA512 は ci/vcpkg-ports/libarchive/ 側。上げるときは両方)
+  # 実際に拾った版は configure (FARMAN_REQUIRED_LIBARCHIVE_VERSION) と
+  # パッケージ後の同梱物で確認する。
+  LIBARCHIVE_VERSION: 3.8.11
+  LIBARCHIVE_SHA256: a3dc0872b1b39da34dc18ef1b944f0f11ffd37425d70ae04be679279f1cf43d2
 
 jobs:
   build:
@@ -124,18 +135,37 @@ jobs:
       # ──────── 依存ライブラリ ────────
       - name: Install deps (macOS)
         if: runner.os == 'macOS'
-        run: brew install libarchive uchardet pkg-config create-dmg
+        # libarchive は Homebrew 版を使わず、固定版をソースからビルドする
+        # (xz / zstd / lz4 はその依存)。CMake には LibArchive_ROOT で渡す。
+        run: |
+          brew install uchardet pkg-config create-dmg xz zstd lz4
+          prefix="$HOME/farman-deps/libarchive"
+          ci/build-libarchive.sh "$prefix"
+          echo "LibArchive_ROOT=$prefix" >> "$GITHUB_ENV"
 
       - name: Install deps (Linux)
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            libarchive-dev \
+            zlib1g-dev \
+            libbz2-dev \
+            liblzma-dev \
+            libzstd-dev \
+            liblz4-dev \
+            libxml2-dev \
+            nettle-dev \
+            libacl1-dev \
             libuchardet-dev \
             pkg-config \
             libgl1-mesa-dev \
             libxkbcommon-dev
+          # libarchive は apt 版 (22.04 は 3.6.0) を使わず、固定版をソースから
+          # ビルドする。linuxdeploy が同梱できるよう LD_LIBRARY_PATH にも通す。
+          prefix="$HOME/farman-deps/libarchive"
+          ci/build-libarchive.sh "$prefix"
+          echo "LibArchive_ROOT=$prefix" >> "$GITHUB_ENV"
+          echo "LD_LIBRARY_PATH=$prefix/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" >> "$GITHUB_ENV"
 
       # vcpkg binary cache。2 回目以降の Windows ビルドで、依存ライブラリの
       # ソースビルドを丸ごと省く (release.yml と同じ方式・別キー)。
@@ -149,7 +179,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ${{ github.workspace }}\vcpkg-binary-cache
-          key: vcpkg-${{ runner.os }}-build-${{ hashFiles('.github/workflows/build.yml') }}
+          key: vcpkg-${{ runner.os }}-build-${{ hashFiles('.github/workflows/build.yml', 'ci/vcpkg-ports/**') }}
           restore-keys: |
             vcpkg-${{ runner.os }}-build-
 
@@ -163,7 +193,9 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path $env:VCPKG_DEFAULT_BINARY_CACHE | Out-Null
           # windows-latest には vcpkg プリインストール済み (環境変数 VCPKG_INSTALLATION_ROOT)
-          vcpkg install libarchive:x64-windows uchardet:x64-windows
+          # libarchive は固定版のオーバーレイポート (ci/vcpkg-ports) を使う
+          vcpkg install libarchive:x64-windows uchardet:x64-windows `
+            --overlay-ports="$((Get-Location).Path)/ci/vcpkg-ports"
           # 後段の cmake configure 用に VCPKG_ROOT を露出
           "VCPKG_ROOT=$env:VCPKG_INSTALLATION_ROOT" `
             | Out-File -FilePath $env:GITHUB_ENV -Append
@@ -171,7 +203,9 @@ jobs:
       # ──────── Configure ────────
       - name: Configure (Unix)
         if: runner.os != 'Windows'
-        run: cmake -B build -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }}
+        run: |
+          cmake -B build -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }} \
+            -DFARMAN_REQUIRED_LIBARCHIVE_VERSION=${{ env.LIBARCHIVE_VERSION }}
 
       - name: Configure (Windows)
         if: runner.os == 'Windows'
@@ -179,7 +213,8 @@ jobs:
         run: |
           cmake -B build `
             -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }} `
-            -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake"
+            -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" `
+            -DFARMAN_REQUIRED_LIBARCHIVE_VERSION=${{ env.LIBARCHIVE_VERSION }}
 
       # ──────── Build ────────
       # Linux ランナー (ubuntu-22.04 = 4 vCPU / 16GB) は、Qt6 + C++20 + Release で
@@ -353,6 +388,40 @@ jobs:
 
           # 念のため存在確認 (artifact upload で path 解決できないと無音失敗するため)
           ls -la farman-x86_64.AppImage
+
+      # 配布物に入った libarchive が固定した版かを確認する (ランナーに元から
+      # ある別の版を拾って同梱していないか)。
+      - name: Verify bundled libarchive version (macOS / Linux)
+        if: runner.os != 'Windows'
+        run: |
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            lib=build/farman.app/Contents/Frameworks/libarchive.13.dylib
+          else
+            lib=$(find AppDir -name 'libarchive.so.13*' -type f | head -1)
+          fi
+          echo "bundled: $lib"
+          if [ -z "$lib" ] || [ ! -f "$lib" ]; then
+            echo "::error::libarchive is not bundled"
+            exit 1
+          fi
+          if ! LC_ALL=C grep -aq "libarchive ${LIBARCHIVE_VERSION}" "$lib"; then
+            echo "::error::bundled libarchive is not ${LIBARCHIVE_VERSION}"
+            LC_ALL=C grep -ao 'libarchive [0-9][0-9.]*' "$lib" | sort -u || true
+            exit 1
+          fi
+
+      - name: Verify bundled libarchive version (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $lib = "build/Release/archive.dll"
+          if (-not (Test-Path $lib)) { Write-Error "archive.dll is not bundled"; exit 1 }
+          $text = [System.Text.Encoding]::ASCII.GetString([System.IO.File]::ReadAllBytes((Resolve-Path $lib).Path))
+          if (-not $text.Contains("libarchive $env:LIBARCHIVE_VERSION")) {
+            Write-Error "bundled archive.dll is not libarchive $env:LIBARCHIVE_VERSION"
+            exit 1
+          }
+          Write-Host "bundled archive.dll is libarchive $env:LIBARCHIVE_VERSION"
 
       # ──────── Artifact upload ────────
       # ビルド成果物を 14 日間保存。GitHub Actions タブの該当 run 詳細から
