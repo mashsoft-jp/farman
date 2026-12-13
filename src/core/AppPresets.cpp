@@ -103,33 +103,33 @@ QList<AppPreset> detectTerminals() {
                      QStringLiteral("kitty"), QStringLiteral("{dir}")));
   }
 #elif defined(Q_OS_WIN)
+  // Windows のターミナルは、どれも作業ディレクトリ (= アクティブペインの cwd)
+  // を引き継いで開く。{dir} を cmd.exe / PowerShell のコマンド文字列や wt の
+  // 引数に埋め込むと、`&` `$(...)` `;` を含むフォルダ名がコマンドとして解釈
+  // されるため、{dir} は渡さない (wt の `-d .` は自分の cwd を指す)。
   if (inPath(QStringLiteral("wt"))) {
     out.append(cliPreset(QStringLiteral("windows-terminal"),
                          QStringLiteral("Windows Terminal"),
                          QStringLiteral("terminal"),
                          QStringLiteral("wt"),
-                         { QStringLiteral("-d"), QStringLiteral("{dir}") }));
+                         { QStringLiteral("-d"), QStringLiteral(".") }));
   }
   // cmd.exe は Windows なら必ずある (基本的に "always present")。検出は不要。
   out.append(cliPreset(QStringLiteral("cmd"), QStringLiteral("Command Prompt"),
                        QStringLiteral("terminal"),
-                       QStringLiteral("cmd.exe"),
-                       { QStringLiteral("/K"), QStringLiteral("cd"),
-                         QStringLiteral("/D"), QStringLiteral("{dir}") }));
+                       QStringLiteral("cmd.exe"), {}));
   if (inPath(QStringLiteral("pwsh"))) {
     out.append(cliPreset(QStringLiteral("pwsh"), QStringLiteral("PowerShell 7+"),
                          QStringLiteral("terminal"),
                          QStringLiteral("pwsh"),
-                         { QStringLiteral("-NoExit"), QStringLiteral("-Command"),
-                           QStringLiteral("Set-Location -LiteralPath \"{dir}\"") }));
+                         { QStringLiteral("-NoExit") }));
   }
   if (inPath(QStringLiteral("powershell"))) {
     out.append(cliPreset(QStringLiteral("powershell"),
                          QStringLiteral("Windows PowerShell"),
                          QStringLiteral("terminal"),
                          QStringLiteral("powershell"),
-                         { QStringLiteral("-NoExit"), QStringLiteral("-Command"),
-                           QStringLiteral("Set-Location -LiteralPath \"{dir}\"") }));
+                         { QStringLiteral("-NoExit") }));
   }
 #else
   // Linux: PATH ベース。Ubuntu 24.04 LTS 標準を最上位に置く。

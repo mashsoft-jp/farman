@@ -47,6 +47,11 @@ struct UserCommand {
 QJsonObject userCommandToJson(const UserCommand& cmd);
 UserCommand userCommandFromJson(const QJsonObject& obj);
 
+// 1.2.0 以前の Windows 向け既定 / プリセット (cmd.exe /K cd /D {dir} など) の
+// 引数をそのまま保存している場合に、{dir} をコマンドラインへ埋め込まない形へ
+// 書き換える。書き換えたら true。userCommandFromJson() が読み込み時に呼ぶ。
+bool migrateLegacyUserCommandArgs(UserCommand& cmd);
+
 // Ubuntu 24.04 LTS / macOS / Windows それぞれの環境向けに、組み込みターミナル・
 // テキストエディタの初期定義を返す。順序は { terminal, editor }。
 // Linux 系の判定は Q_OS_LINUX 全般。Ubuntu 以外でも動く可能性のある最大公約数

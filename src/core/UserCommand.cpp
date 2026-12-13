@@ -8,6 +8,55 @@
 
 namespace Farman {
 
+namespace {
+
+// 1.2.0 以前の Windows 向け既定 / プリセットが使っていた引数テンプレート。
+// どれも {dir} をシェル (cmd.exe / PowerShell) や wt のコマンドラインに
+// 埋め込むため、`&` `$(...)` `;` を含むフォルダ名で任意コマンドが実行できた。
+// 作業ディレクトリ (= アクティブペインの cwd) を引き継ぐだけの形に置き換える。
+struct LegacyArgsFix {
+  const char* program;
+  QStringList oldArgs;
+  QStringList newArgs;
+};
+
+const QList<LegacyArgsFix>& legacyArgsFixes() {
+  static const QList<LegacyArgsFix> fixes = {
+    { "cmd.exe",
+      { QStringLiteral("/K"), QStringLiteral("cd"), QStringLiteral("/D"),
+        QStringLiteral("{dir}") },
+      {} },
+    { "wt",
+      { QStringLiteral("-d"), QStringLiteral("{dir}") },
+      { QStringLiteral("-d"), QStringLiteral(".") } },
+    { "pwsh",
+      { QStringLiteral("-NoExit"), QStringLiteral("-Command"),
+        QStringLiteral("Set-Location -LiteralPath \"{dir}\"") },
+      { QStringLiteral("-NoExit") } },
+    { "powershell",
+      { QStringLiteral("-NoExit"), QStringLiteral("-Command"),
+        QStringLiteral("Set-Location -LiteralPath \"{dir}\"") },
+      { QStringLiteral("-NoExit") } },
+  };
+  return fixes;
+}
+
+} // anonymous namespace
+
+bool migrateLegacyUserCommandArgs(UserCommand& cmd) {
+  // 作業ディレクトリを別に指定しているものは、{dir} を外すと開く場所が
+  // 変わってしまうので触らない (既定 / プリセットは常に空)。
+  if (!cmd.workingDirTemplate.isEmpty()) return false;
+  for (const LegacyArgsFix& f : legacyArgsFixes()) {
+    if (cmd.program.compare(QLatin1String(f.program), Qt::CaseInsensitive) == 0
+        && cmd.argsTemplate == f.oldArgs) {
+      cmd.argsTemplate = f.newArgs;
+      return true;
+    }
+  }
+  return false;
+}
+
 QJsonObject userCommandToJson(const UserCommand& cmd) {
   QJsonObject obj;
   obj["id"]                 = cmd.id;
@@ -47,6 +96,7 @@ UserCommand userCommandFromJson(const QJsonObject& obj) {
   for (const QJsonValue& v : args) {
     cmd.argsTemplate.append(v.toString());
   }
+  migrateLegacyUserCommandArgs(cmd);
   return cmd;
 }
 
@@ -86,11 +136,12 @@ QList<UserCommand> defaultBuiltinUserCommands() {
   editor.argsTemplate    = { QStringLiteral("-a"), QStringLiteral("TextEdit"),
                              QStringLiteral("{file}") };
 #elif defined(Q_OS_WIN)
-  // Windows: 標準コマンドプロンプトを開きつつ、{dir} へ cd するワンライナー。
-  // /K = 実行後シェル維持、/D = ドライブ越え対応。
+  // Windows: 標準コマンドプロンプトを、作業ディレクトリ = アクティブペインで
+  // 開く。{dir} を `cd` の引数としてコマンドラインに埋め込むと、cmd.exe が
+  // `&` などをコマンド区切りとして解釈し、細工したフォルダ名で任意コマンドが
+  // 実行できてしまうため、引数には何も渡さない。
   terminal.program       = QStringLiteral("cmd.exe");
-  terminal.argsTemplate  = { QStringLiteral("/K"), QStringLiteral("cd"),
-                             QStringLiteral("/D"), QStringLiteral("{dir}") };
+  terminal.argsTemplate  = {};
   editor.program         = QStringLiteral("notepad");
   editor.argsTemplate    = { QStringLiteral("{file}") };
 #else

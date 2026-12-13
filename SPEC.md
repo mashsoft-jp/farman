@@ -871,8 +871,15 @@ farman 単独で完結しない作業 (シェル操作・テキスト編集な�
 | OS | Terminal | Editor |
 |---|---|---|
 | macOS | `/usr/bin/open` `-a` `Terminal` `{dir}` | `/usr/bin/open` `-a` `TextEdit` `{file}` |
-| Windows | `cmd.exe` `/K` `cd` `/D` `{dir}` | `notepad` `{file}` |
+| Windows | `cmd.exe` (引数なし。作業ディレクトリ = アクティブペイン) | `notepad` `{file}` |
 | Linux (Ubuntu 24.04 LTS 基準) | `gnome-terminal` `--working-directory={dir}` | `gnome-text-editor` `{file}` |
+
+Windows のターミナル (既定の `cmd.exe` と、プリセットの `wt` `-d` `.` /
+`pwsh` / `powershell` `-NoExit`) は `{dir}` を引数に入れず、作業ディレクトリで
+開く場所を渡す。`cmd.exe` や PowerShell はコマンド文字列中の `&` や `$(...)` を
+解釈するため、フォルダ名を埋め込むと細工した名前で任意コマンドが実行できて
+しまう。1.2.0 以前の既定・プリセットの引数をそのまま保存している設定は、
+読み込み時に新しい形へ書き換える (`migrateLegacyUserCommandArgs`)。
 
 Linux のデフォルトは Ubuntu 24.04 LTS 標準を採用 (`gnome-text-editor` は
 22.10 以降の標準テキストエディタ)。他ディストリ / DE で動かない場合は
