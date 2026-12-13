@@ -109,22 +109,33 @@ void ViewerDispatcher::loadPlugins(const QDir& pluginDir) {
 QStringList ViewerDispatcher::bundledPluginDirectories() const {
   QStringList dirs;
   const QString appDirPath = QCoreApplication::applicationDirPath();
-  QDir appDir(appDirPath);
 
-#ifdef Q_OS_MAC
+  // 同梱プラグインは「同梱」扱いで外部プラグイン許可の設定を経ずに読み込む
+  // ため、探索先は各 OS の配布物が実際にプラグインを置く場所だけに絞る。
+  // 以前は全 OS で <exe>/../plugins/viewers も探していたが、Windows の
+  // ポータブル版を Downloads などに展開すると、その親 (誰でも置けるフォルダ)
+  // に置かれた DLL が読み込まれてしまう。
+#if defined(Q_OS_MAC)
+  // .app バンドル内 (Contents/PlugIns/viewers) のみ。
   QDir macBundleDir(appDirPath);
   if (macBundleDir.dirName() == QLatin1String("MacOS")
       && macBundleDir.cdUp()
       && macBundleDir.cd(QStringLiteral("PlugIns"))) {
     dirs.append(macBundleDir.filePath(QStringLiteral("viewers")));
   }
-#endif
-
-  dirs.append(appDir.filePath(QStringLiteral("plugins/viewers")));
+#elif defined(Q_OS_WIN)
+  // exe と同じフォルダの plugins\viewers のみ。
+  dirs.append(QDir(appDirPath).filePath(QStringLiteral("plugins/viewers")));
+#else
+  // 開発ビルド (build/plugins/viewers) と、AppImage などの FHS 配置
+  // (usr/bin/farman → usr/plugins/viewers)。親を見るのは exe が bin/ に
+  // あるときだけ。
+  dirs.append(QDir(appDirPath).filePath(QStringLiteral("plugins/viewers")));
   QDir parentDir(appDirPath);
-  if (parentDir.cdUp()) {
+  if (parentDir.dirName() == QLatin1String("bin") && parentDir.cdUp()) {
     dirs.append(parentDir.filePath(QStringLiteral("plugins/viewers")));
   }
+#endif
   dirs.removeDuplicates();
   return dirs;
 }

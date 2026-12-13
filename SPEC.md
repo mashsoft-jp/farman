@@ -1585,6 +1585,12 @@ Binary / Media) は `IViewerPlugin` 実装として登録されており、同�
 で外部 .dylib / .dll / .so も扱う。同梱公式ビュアープラグインも
 `plugins/official/` のソースから dynamic plugin としてビルドし、配布物では
 アプリ同梱の `plugins/viewers` 相当ディレクトリに配置してロードする。
+同梱ディレクトリとして探すのは、macOS は `.app/Contents/PlugIns/viewers`、
+Windows は exe と同じフォルダの `plugins\viewers`、Linux は exe 隣の
+`plugins/viewers` と (exe が `bin/` にあるときだけ) `../plugins/viewers` に限る
+(アーカイブプラグインの `archives` も同じ)。同梱扱いは外部プラグイン許可の
+設定を経ずに読み込むため、ポータブル版の親フォルダなど第三者が置ける場所は
+探さない。
 
 **ユーザー向けに公開する要素**
 

@@ -32,22 +32,33 @@ ArchiveDispatcher::ArchiveDispatcher(QObject* parent) : QObject(parent) {}
 QStringList ArchiveDispatcher::bundledArchiveDirectories() const {
   QStringList dirs;
   const QString appDirPath = QCoreApplication::applicationDirPath();
-  QDir appDir(appDirPath);
 
-#ifdef Q_OS_MAC
+  // 同梱プラグインは「同梱」扱いで外部プラグイン許可の設定を経ずに読み込む
+  // ため、探索先は各 OS の配布物が実際にプラグインを置く場所だけに絞る。
+  // 以前は全 OS で <exe>/../plugins/archives も探していたが、Windows の
+  // ポータブル版を Downloads などに展開すると、その親 (誰でも置けるフォルダ)
+  // に置かれた DLL が読み込まれてしまう。
+#if defined(Q_OS_MAC)
+  // .app バンドル内 (Contents/PlugIns/archives) のみ。
   QDir macBundleDir(appDirPath);
   if (macBundleDir.dirName() == QLatin1String("MacOS")
       && macBundleDir.cdUp()
       && macBundleDir.cd(QStringLiteral("PlugIns"))) {
     dirs.append(macBundleDir.filePath(QStringLiteral("archives")));
   }
-#endif
-
-  dirs.append(appDir.filePath(QStringLiteral("plugins/archives")));
+#elif defined(Q_OS_WIN)
+  // exe と同じフォルダの plugins\archives のみ。
+  dirs.append(QDir(appDirPath).filePath(QStringLiteral("plugins/archives")));
+#else
+  // 開発ビルド (build/plugins/archives) と、AppImage などの FHS 配置
+  // (usr/bin/farman → usr/plugins/archives)。親を見るのは exe が bin/ に
+  // あるときだけ。
+  dirs.append(QDir(appDirPath).filePath(QStringLiteral("plugins/archives")));
   QDir parentDir(appDirPath);
-  if (parentDir.cdUp()) {
+  if (parentDir.dirName() == QLatin1String("bin") && parentDir.cdUp()) {
     dirs.append(parentDir.filePath(QStringLiteral("plugins/archives")));
   }
+#endif
   dirs.removeDuplicates();
   return dirs;
 }
