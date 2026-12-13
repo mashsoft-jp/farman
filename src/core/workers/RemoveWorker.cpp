@@ -3,6 +3,7 @@
 #include <QFileInfo>
 #include <QDir>
 #include <QDirIterator>
+#include "utils/FsLink.h"
 
 namespace Farman {
 
@@ -35,8 +36,8 @@ void RemoveWorker::run() {
       return;
     }
 
-    QFileInfo info(path);
-    if (!info.exists()) {
+    // リンク切れのシンボリックリンクも削除対象にできるよう entryExists で判定する
+    if (!FsLink::entryExists(path)) {
       emit errorOccurred(path, "Path does not exist");
       success = false;
       continue;
@@ -81,6 +82,19 @@ bool RemoveWorker::removeEntry(const QString& path) {
 
   QFileInfo info(path);
 
+  // シンボリックリンク / ジャンクションはリンク自体だけを消す。isDir() はリンク先を
+  // 見るので、先に判定しないとリンク先ディレクトリの中身まで削除してしまう。
+  if (FsLink::isLink(info)) {
+    if (!FsLink::removeLink(path)) {
+      emit errorOccurred(path, "Failed to remove link");
+      return false;
+    }
+    ++m_progress.filesDone;
+    m_progress.currentFile = path;
+    emit progressUpdated(m_progress);
+    return true;
+  }
+
   if (info.isDir()) {
     return removeDirectory(path);
   } else {
@@ -106,7 +120,10 @@ bool RemoveWorker::removeDirectory(const QString& path) {
   }
 
   // Remove all entries in the directory
-  QDirIterator it(path, QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden);
+  // System: リンク切れのシンボリックリンクも列挙に含める (含めないと残って
+  // 最後の rmdir が失敗する)。
+  QDirIterator it(path, QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden
+                          | QDir::System);
   bool success = true;
 
   while (it.hasNext()) {
@@ -120,7 +137,16 @@ bool RemoveWorker::removeDirectory(const QString& path) {
     m_progress.currentFile = entryPath;
     emit progressUpdated(m_progress);
 
-    if (info.isDir()) {
+    if (FsLink::isLink(info)) {
+      // リンクの先へは潜らず、リンク自体を消す
+      if (!FsLink::removeLink(entryPath)) {
+        emit errorOccurred(entryPath, "Failed to remove link");
+        success = false;
+      } else {
+        ++m_progress.filesDone;
+        emit progressUpdated(m_progress);
+      }
+    } else if (info.isDir()) {
       if (!removeDirectory(entryPath)) {
         success = false;
       }

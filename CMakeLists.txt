@@ -191,6 +191,7 @@ qt_add_executable(farman
   src/utils/EnterClickFilter.cpp
   src/utils/CancellableLoadPage.cpp
   src/utils/ArchivePath.cpp
+  src/utils/FsLink.cpp
   src/utils/RestartSupport.cpp
   src/utils/MediaMatchers.cpp
   src/utils/MarkdownSanitize.cpp
@@ -576,6 +577,7 @@ qt_add_executable(test_worker
   src/core/workers/WorkerBase.cpp
   src/core/workers/CopyWorker.cpp
   src/core/workers/MoveWorker.cpp
+  src/utils/FsLink.cpp
   src/ui/ProgressDialog.cpp
   src/utils/Dialogs.cpp
   src/utils/FarmanMessageBox.cpp

@@ -3,6 +3,7 @@
 #include <QFileInfo>
 #include <QDir>
 #include <QDirIterator>
+#include "utils/FsLink.h"
 
 namespace Farman {
 
@@ -30,6 +31,9 @@ bool isDestinationInsideSource(const QString& srcPath, const QString& dstDir) {
 // 100% 完了として表示する際の分母に使う。
 qint64 entryByteSize(const QString& path) {
   QFileInfo info(path);
+  if (FsLink::isLink(info)) {
+    return 0;  // リンクはリンク自体を動かすだけで、リンク先の量は関係ない
+  }
   if (!info.isDir()) {
     return info.size();
   }
@@ -81,7 +85,8 @@ void MoveWorker::run() {
     }
 
     QFileInfo srcInfo(srcPath);
-    if (!srcInfo.exists()) {
+    const bool srcIsLink = FsLink::isLink(srcInfo);
+    if (!srcInfo.exists() && !srcIsLink) {
       emit errorOccurred(srcPath, "Source does not exist");
       success = false;
       continue;
@@ -90,7 +95,8 @@ void MoveWorker::run() {
     // ディレクトリを自分自身 / 配下に移動しようとしている場合は拒否する。
     // 同 FS では rename(2) が失敗するが、別 FS なら copyDirectory フォール
     // バックが走ってしまうので、先に弾いておくのが安全。
-    if (srcInfo.isDir() && isDestinationInsideSource(srcPath, m_dstDir)) {
+    // リンクはリンク自体を動かすだけなので対象外。
+    if (!srcIsLink && srcInfo.isDir() && isDestinationInsideSource(srcPath, m_dstDir)) {
       emit errorOccurred(srcPath,
         "Destination is inside the source directory");
       success = false;
@@ -99,7 +105,8 @@ void MoveWorker::run() {
 
     QString dstPath = m_dstDir + "/" + srcInfo.fileName();
 
-    if (QFileInfo::exists(dstPath)) {
+    // リンク切れのシンボリックリンクも「既存」として扱う
+    if (FsLink::entryExists(dstPath)) {
       OverwriteResolution resolution = resolveOverwrite(srcPath, dstPath);
       if (resolution.action == OverwriteResolution::Action::Cancel) {
         requestCancel();
@@ -116,9 +123,16 @@ void MoveWorker::run() {
       if (resolution.action == OverwriteResolution::Action::Rename) {
         dstPath = resolution.targetPath;
       } else {
-        // Overwrite: 既存を削除
+        // Overwrite: 既存を削除。既存がリンクならリンク自体だけを消す
+        // (isDir() はリンク先を見るので、先に判定しないとリンク先の中身を消す)。
         QFileInfo dstInfo(dstPath);
-        if (dstInfo.isDir()) {
+        if (FsLink::isLink(dstInfo)) {
+          if (!FsLink::removeLink(dstPath)) {
+            emit errorOccurred(dstPath, "Failed to remove existing link");
+            success = false;
+            continue;
+          }
+        } else if (dstInfo.isDir()) {
           if (!removeDirectory(dstPath)) {
             emit errorOccurred(dstPath, "Failed to remove existing directory");
             success = false;
@@ -170,6 +184,26 @@ bool MoveWorker::moveEntry(const QString& src, const QString& dst) {
 
   // rename は瞬時に成功して src が消えるため、サイズは事前に控えておく。
   const qint64 entrySize = entryByteSize(src);
+
+  // シンボリックリンク / ジャンクションはリンク自体を動かす。QFile::rename() /
+  // QDir::rename() は別ボリュームだとリンク先の中身をコピーして元を消すので使わず、
+  // rename(2) だけを試し、失敗したらリンクを複製して元のリンクを消す。
+  if (FsLink::isLink(srcInfo)) {
+    if (!FsLink::renameLink(src, dst)) {
+      QString error;
+      if (!FsLink::copyLink(src, dst, &error)) {
+        emit errorOccurred(src, QStringLiteral("Failed to move link: %1").arg(error));
+        return false;
+      }
+      if (!FsLink::removeLink(src)) {
+        emit errorOccurred(src, "Failed to remove source link after copy");
+        return false;
+      }
+    }
+    ++m_progress.filesDone;
+    emit progressUpdated(m_progress);
+    return true;
+  }
 
   // Try to rename first (fast for same filesystem)
   if (QFile::rename(src, dst)) {
@@ -283,6 +317,12 @@ bool MoveWorker::copyDirectory(const QString& src, const QString& dst) {
   QDir srcDir(src);
   QDir dstDir(dst);
 
+  // 移動先がリンクだと、その先 (移動先の外) に書き込んでしまうので拒否する
+  if (FsLink::isLink(dst)) {
+    emit errorOccurred(dst, "Destination is a symbolic link");
+    return false;
+  }
+
   // Create destination directory
   if (!dstDir.exists()) {
     if (!QDir().mkpath(dst)) {
@@ -292,7 +332,9 @@ bool MoveWorker::copyDirectory(const QString& src, const QString& dst) {
   }
 
   // Iterate through all entries in the directory
-  QDirIterator it(src, QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden);
+  // (System: リンク切れのシンボリックリンクも対象に含める)
+  QDirIterator it(src, QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden
+                         | QDir::System);
   bool success = true;
 
   while (it.hasNext()) {
@@ -308,7 +350,17 @@ bool MoveWorker::copyDirectory(const QString& src, const QString& dst) {
     m_progress.currentFile = srcPath;
     emit progressUpdated(m_progress);
 
-    if (srcInfo.isDir()) {
+    if (FsLink::isLink(srcInfo)) {
+      // リンクはリンクのまま複製する (リンク先の中身は持ち出さない)
+      QString error;
+      if (!FsLink::copyLink(srcPath, dstPath, &error)) {
+        emit errorOccurred(srcPath, QStringLiteral("Failed to copy link: %1").arg(error));
+        success = false;
+      } else {
+        ++m_progress.filesDone;
+        emit progressUpdated(m_progress);
+      }
+    } else if (srcInfo.isDir()) {
       if (!copyDirectory(srcPath, dstPath)) {
         success = false;
       }
@@ -333,7 +385,9 @@ bool MoveWorker::removeDirectory(const QString& path) {
   }
 
   // Remove all entries in the directory
-  QDirIterator it(path, QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden);
+  // (System: リンク切れのシンボリックリンクも対象に含める)
+  QDirIterator it(path, QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden
+                          | QDir::System);
   bool success = true;
 
   while (it.hasNext()) {
@@ -344,7 +398,13 @@ bool MoveWorker::removeDirectory(const QString& path) {
     QString entryPath = it.next();
     QFileInfo info(entryPath);
 
-    if (info.isDir()) {
+    if (FsLink::isLink(info)) {
+      // リンクの先へは潜らず、リンク自体を消す
+      if (!FsLink::removeLink(entryPath)) {
+        emit errorOccurred(entryPath, "Failed to remove link");
+        success = false;
+      }
+    } else if (info.isDir()) {
       if (!removeDirectory(entryPath)) {
         success = false;
       }

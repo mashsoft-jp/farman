@@ -3,6 +3,7 @@
 #include <QFileInfo>
 #include <QDir>
 #include <QDirIterator>
+#include "utils/FsLink.h"
 
 namespace Farman {
 
@@ -66,7 +67,8 @@ void CopyWorker::run() {
     }
 
     QFileInfo srcInfo(srcPath);
-    if (!srcInfo.exists()) {
+    const bool srcIsLink = FsLink::isLink(srcInfo);
+    if (!srcInfo.exists() && !srcIsLink) {
       emit errorOccurred(srcPath, "Source does not exist");
       success = false;
       continue;
@@ -74,7 +76,8 @@ void CopyWorker::run() {
 
     // ディレクトリを自分自身 / 配下にコピーしようとしている場合は拒否する。
     // (放置するとコピー先が列挙対象に加わって再帰展開してしまう)。
-    if (srcInfo.isDir() && isDestinationInsideSource(srcPath, m_dstDir)) {
+    // リンクはリンク自体を複製するだけなので対象外。
+    if (!srcIsLink && srcInfo.isDir() && isDestinationInsideSource(srcPath, m_dstDir)) {
       emit errorOccurred(srcPath,
         "Destination is inside the source directory");
       success = false;
@@ -83,8 +86,10 @@ void CopyWorker::run() {
 
     QString dstPath = m_dstDir + "/" + srcInfo.fileName();
 
-    // トップレベルの競合解決（ディレクトリ or ファイル）
-    if (QFileInfo::exists(dstPath)) {
+    // トップレベルの競合解決（ディレクトリ or ファイル）。
+    // リンク切れのシンボリックリンクも「既存」として扱う (見逃すと、後の書き込みが
+    // リンクを辿ってリンク先にファイルを作ってしまう)。
+    if (FsLink::entryExists(dstPath)) {
       OverwriteResolution resolution = resolveOverwrite(srcPath, dstPath);
       if (resolution.action == OverwriteResolution::Action::Cancel) {
         requestCancel();
@@ -101,12 +106,13 @@ void CopyWorker::run() {
       if (resolution.action == OverwriteResolution::Action::Rename) {
         dstPath = resolution.targetPath;
       } else {
-        // Overwrite: 既存を削除（dir は再帰的に）
-        QFileInfo dstInfo(dstPath);
-        if (dstInfo.isDir()) {
-          QDir(dstPath).removeRecursively();
-        } else {
-          QFile::remove(dstPath);
+        // Overwrite: 既存を削除 (dir は再帰的に)。既存がリンクならリンク自体だけを
+        // 消す。QDir::removeRecursively() はトップのリンクを辿って中身を消すので
+        // 使わない。
+        if (!FsLink::removeTree(dstPath)) {
+          emit errorOccurred(dstPath, "Failed to remove existing entry");
+          success = false;
+          continue;
         }
       }
     }
@@ -128,6 +134,12 @@ void CopyWorker::run() {
 bool CopyWorker::copyEntry(const QString& src, const QString& dst) {
   QFileInfo srcInfo(src);
 
+  // シンボリックリンク / ジャンクションはリンク先を辿らず、リンクのまま複製する
+  // (Finder / cp -R と同じ)。辿ると、リンク先の中身 (ホーム外のファイルなど) を
+  // コピー先へ持ち出してしまう。
+  if (FsLink::isLink(srcInfo)) {
+    return copyLink(src, dst);
+  }
   if (srcInfo.isDir()) {
     return copyDirectory(src, dst);
   } else {
@@ -141,7 +153,7 @@ bool CopyWorker::copyFile(const QString& src, const QString& dstIn) {
   }
 
   QString dst = dstIn;
-  if (QFileInfo::exists(dst)) {
+  if (FsLink::entryExists(dst)) {
     OverwriteResolution resolution = resolveOverwrite(src, dst);
     if (resolution.action == OverwriteResolution::Action::Cancel) {
       requestCancel();
@@ -156,7 +168,7 @@ bool CopyWorker::copyFile(const QString& src, const QString& dstIn) {
     if (resolution.action == OverwriteResolution::Action::Rename) {
       dst = resolution.targetPath;
     } else {
-      if (!QFile::remove(dst)) {
+      if (!FsLink::removeTree(dst)) {
         emit errorOccurred(dst, "Failed to remove existing file");
         return false;
       }
@@ -239,6 +251,12 @@ bool CopyWorker::copyDirectory(const QString& src, const QString& dst) {
   QDir srcDir(src);
   QDir dstDir(dst);
 
+  // コピー先がリンクだと、その先 (コピー先の外) に書き込んでしまうので拒否する
+  if (FsLink::isLink(dst)) {
+    emit errorOccurred(dst, "Destination is a symbolic link");
+    return false;
+  }
+
   // Create destination directory
   if (!dstDir.exists()) {
     if (!QDir().mkpath(dst)) {
@@ -248,7 +266,9 @@ bool CopyWorker::copyDirectory(const QString& src, const QString& dst) {
   }
 
   // Iterate through all entries in the directory
-  QDirIterator it(src, QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden);
+  // (System: リンク切れのシンボリックリンクも複製対象に含める)
+  QDirIterator it(src, QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden
+                         | QDir::System);
   bool success = true;
 
   while (it.hasNext()) {
@@ -265,18 +285,49 @@ bool CopyWorker::copyDirectory(const QString& src, const QString& dst) {
     m_progress.currentFile = srcPath;
     emit progressUpdated(m_progress);
 
-    if (srcInfo.isDir()) {
-      if (!copyDirectory(srcPath, dstPath)) {
-        success = false;
-      }
-    } else {
-      if (!copyFile(srcPath, dstPath)) {
-        success = false;
-      }
+    if (!copyEntry(srcPath, dstPath)) {
+      success = false;
     }
   }
 
   return success;
+}
+
+bool CopyWorker::copyLink(const QString& src, const QString& dstIn) {
+  if (isCancelled()) {
+    return false;
+  }
+
+  QString dst = dstIn;
+  if (FsLink::entryExists(dst)) {
+    OverwriteResolution resolution = resolveOverwrite(src, dst);
+    if (resolution.action == OverwriteResolution::Action::Cancel) {
+      requestCancel();
+      return false;
+    }
+    if (resolution.action == OverwriteResolution::Action::Skip) {
+      ++m_progress.filesDone;
+      emit progressUpdated(m_progress);
+      return true;
+    }
+    if (resolution.action == OverwriteResolution::Action::Rename) {
+      dst = resolution.targetPath;
+    } else if (!FsLink::removeTree(dst)) {
+      emit errorOccurred(dst, "Failed to remove existing file");
+      return false;
+    }
+  }
+
+  QString error;
+  if (!FsLink::copyLink(src, dst, &error)) {
+    emit errorOccurred(src, QStringLiteral("Failed to copy link: %1").arg(error));
+    return false;
+  }
+
+  ++m_progress.filesDone;
+  m_progress.currentFile = src;
+  emit progressUpdated(m_progress);
+  return true;
 }
 
 } // namespace Farman

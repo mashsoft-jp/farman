@@ -2,6 +2,7 @@
 #include <QDir>
 #include <QDirIterator>
 #include <QFileInfo>
+#include "utils/FsLink.h"
 
 namespace Farman {
 
@@ -133,14 +134,26 @@ int WorkerBase::countAllFiles(const QStringList& paths) {
   int count = 0;
   for (const QString& path : paths) {
     QFileInfo info(path);
+    // シンボリックリンク / ジャンクションは辿らず 1 件と数える (ワーカーもリンク
+    // 自体を 1 件として削除・複製する)。
+    if (FsLink::isLink(info)) {
+      ++count;
+      continue;
+    }
     if (!info.exists()) continue;
     if (info.isDir()) {
+      // Subdirectories はリンク先ディレクトリへは潜らない (FollowSymlinks なし)。
+      // ディレクトリへのリンクは Files に入らないので、AllEntries で列挙して
+      // 「リンク、またはディレクトリ以外」を数える。
       QDirIterator it(path,
-                      QDir::Files | QDir::Hidden | QDir::System | QDir::NoDotAndDotDot,
+                      QDir::AllEntries | QDir::Hidden | QDir::System | QDir::NoDotAndDotDot,
                       QDirIterator::Subdirectories);
       while (it.hasNext()) {
         it.next();
-        ++count;
+        const QFileInfo fi = it.fileInfo();
+        if (FsLink::isLink(fi) || !fi.isDir()) {
+          ++count;
+        }
       }
     } else if (info.isFile()) {
       ++count;

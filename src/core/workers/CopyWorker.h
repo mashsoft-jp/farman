@@ -21,6 +21,8 @@ private:
   bool copyEntry(const QString& src, const QString& dst);
   bool copyFile(const QString& src, const QString& dstIn);
   bool copyDirectory(const QString& src, const QString& dst);
+  // シンボリックリンク / ジャンクションをリンクのまま複製する (上書き確認つき)
+  bool copyLink(const QString& src, const QString& dstIn);
 
   QStringList    m_srcPaths;
   QString        m_dstDir;
