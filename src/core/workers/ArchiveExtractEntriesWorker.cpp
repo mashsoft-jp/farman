@@ -4,6 +4,7 @@
 #include "core/IArchivePlugin.h"
 #include "utils/ArchivePath.h"
 #include "utils/FsLink.h"
+#include "utils/Quarantine.h"
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -83,6 +84,10 @@ void ArchiveExtractEntriesWorker::run() {
   auto entryLabel = [&archiveFileName](const QString& inner) {
     return archiveFileName + QStringLiteral(": ") + inner;
   };
+
+  // ダウンロード由来の印 (quarantine / Mark-of-the-Web) を展開物に引き継ぐ。
+  const QByteArray quarantine = Quarantine::read(m_archivePath);
+  QSet<QString> quarantineDone;
 
   // 高速判定用に Set 化。selectedDirs は trailing '/' 付きの prefix にして
   // startsWith でも使えるようにしておく。
@@ -169,7 +174,11 @@ void ArchiveExtractEntriesWorker::run() {
         success = false;
         continue;
       }
-      if (e.isDir) { QDir().mkpath(destPath); continue; }
+      if (e.isDir) {
+        QDir().mkpath(destPath);
+        Quarantine::applyWithParents(destPath, destDir, quarantine, &quarantineDone);
+        continue;
+      }
 
       progress.currentFile = destPath;
       emit progressUpdated(progress);
@@ -178,6 +187,7 @@ void ArchiveExtractEntriesWorker::run() {
         success = false;
         break;
       }
+      Quarantine::applyWithParents(destPath, destDir, quarantine, &quarantineDone);
       ++progress.filesDone;
       emit progressUpdated(progress);
     }
@@ -371,6 +381,10 @@ void ArchiveExtractEntriesWorker::run() {
                          QString::fromUtf8(archive_error_string(dst)));
       success = false;
       break;
+    }
+    // シンボリックリンク自体には付けない (リンク先を書き換えないため)。
+    if (archive_entry_filetype(entry) != AE_IFLNK) {
+      Quarantine::applyWithParents(destPath, destDir, quarantine, &quarantineDone);
     }
 
     ++progress.filesDone;

@@ -192,6 +192,7 @@ qt_add_executable(farman
   src/utils/CancellableLoadPage.cpp
   src/utils/ArchivePath.cpp
   src/utils/FsLink.cpp
+  src/utils/Quarantine.cpp
   src/utils/RestartSupport.cpp
   src/utils/MediaMatchers.cpp
   src/utils/MarkdownSanitize.cpp

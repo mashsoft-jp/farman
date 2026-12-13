@@ -5,6 +5,7 @@
 #include "ArchiveEntryName.h"
 #include "IArchivePlugin.h"
 
+#include "utils/Quarantine.h"
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
@@ -365,7 +366,10 @@ bool ArchiveContext::extractEntryTo(const QString& entryPath,
   // entryPath の安全性 (`..`/NUL 拒否) は上で検査済み。
   if (IArchivePlugin* plugin =
         ArchiveDispatcher::instance().pluginForPath(archivePath)) {
-    return plugin->extractEntry(readFrom, entryPath, destPath, password);
+    if (!plugin->extractEntry(readFrom, entryPath, destPath, password)) return false;
+    // 開く / プレビュー用の一時ファイルにも、ダウンロード由来の印を引き継ぐ。
+    Quarantine::apply(destPath, Quarantine::read(readFrom));
+    return true;
   }
 
   // 一覧側 (load) と同じ文字コードで名前を復号しないと、entryPath と照合
@@ -436,6 +440,9 @@ bool ArchiveContext::extractEntryTo(const QString& entryPath,
     QFile::remove(destPath);
     return false;
   }
+  // 開く / プレビュー / 入れ子アーカイブ用の一時ファイルにも、ダウンロード
+  // 由来の印を引き継ぐ (入れ子の内側は、この一時ファイルから読み直す)。
+  Quarantine::apply(destPath, Quarantine::read(readFrom));
   return true;
 }
 

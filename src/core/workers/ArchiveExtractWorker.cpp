@@ -4,7 +4,9 @@
 #include "core/IArchivePlugin.h"
 #include "utils/ArchivePath.h"
 #include "utils/FsLink.h"
+#include "utils/Quarantine.h"
 #include <QDir>
+#include <QSet>
 #include <QFileInfo>
 #include <QString>
 #include <archive.h>
@@ -63,6 +65,10 @@ void ArchiveExtractWorker::run() {
     return archiveFileName + QStringLiteral(": ") + inner;
   };
 
+  // ダウンロード由来の印 (quarantine / Mark-of-the-Web) を展開物に引き継ぐ。
+  const QByteArray quarantine = Quarantine::read(m_archivePath);
+  QSet<QString> quarantineDone;
+
   // ── アーカイブプラグイン委譲 (全展開) ──────────
   // 拡張子をアーカイブプラグイン (例 lzh) が所有していれば、エントリ列挙 →
   // 1 件ずつ extractEntry で書き出す。Zip Slip 防御は safeJoinExtractPath
@@ -109,7 +115,11 @@ void ArchiveExtractWorker::run() {
         success = false;
         continue;
       }
-      if (e.isDir) { QDir().mkpath(writePath); continue; }
+      if (e.isDir) {
+        QDir().mkpath(writePath);
+        Quarantine::applyWithParents(writePath, outputDir, quarantine, &quarantineDone);
+        continue;
+      }
       progress.currentFile = writePath;
       emit progressUpdated(progress);
       if (!plugin->extractEntry(m_archivePath, e.pathInArchive, writePath,
@@ -118,6 +128,7 @@ void ArchiveExtractWorker::run() {
         success = false;
         break;
       }
+      Quarantine::applyWithParents(writePath, outputDir, quarantine, &quarantineDone);
       ++progress.filesDone;
       emit progressUpdated(progress);
     }
@@ -266,6 +277,10 @@ void ArchiveExtractWorker::run() {
                          QString::fromUtf8(archive_error_string(dst)));
       success = false;
       break;
+    }
+    // シンボリックリンク自体には付けない (リンク先を書き換えないため)。
+    if (archive_entry_filetype(entry) != AE_IFLNK) {
+      Quarantine::applyWithParents(destPath, outputDir, quarantine, &quarantineDone);
     }
 
     ++progress.filesDone;

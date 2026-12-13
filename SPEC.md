@@ -619,6 +619,14 @@ NSTableView 風に、**非アクティブ時はグレーに落とす** スタイ
   あるときはそのエントリをエラーにする。既存がシンボリックリンクなら、上書きでは
   リンク自体を消して書き直す (リンク先には書かない)。libarchive にも
   `ARCHIVE_EXTRACT_NO_OVERWRITE` を指定し、確認後に現れた既存ファイルも上書きしない。
+- 展開元アーカイブにダウンロード由来の印 (macOS の `com.apple.quarantine`、
+  Windows の `:Zone.Identifier` = Mark-of-the-Web) があれば、展開したファイルにも
+  付ける (`utils/Quarantine`)。macOS では暗黙に作られた親ディレクトリ (`Foo.app`
+  など) にも付け、Windows はファイルだけ。シンボリックリンク自体には付けない。
+  読み取り専用のファイルは一時的に所有者の書き込み権限を足して付け、元に戻す。
+  開く / プレビュー / 入れ子アーカイブ用の一時展開 (`ArchiveContext::extractEntryTo`)
+  も同じ。これにより、Web から落とした zip の中のアプリやスクリプトを開いたときも
+  Gatekeeper / SmartScreen の確認が出る。
 - ディレクトリは再帰的にアーカイブ化、シンボリックリンクは追跡しない
 
 ### アーカイブ内ブラウジング
