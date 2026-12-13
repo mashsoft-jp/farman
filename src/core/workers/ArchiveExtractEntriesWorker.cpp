@@ -3,6 +3,7 @@
 #include "core/ArchiveEntryName.h"
 #include "core/IArchivePlugin.h"
 #include "utils/ArchivePath.h"
+#include "utils/FsLink.h"
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -287,6 +288,35 @@ void ArchiveExtractEntriesWorker::run() {
 #else
     archive_entry_set_pathname(entry, destPath.toUtf8().constData());
 #endif
+
+    // ハードリンク: リンク先 (アーカイブ内パス) もエントリと同じ規則で destDir
+    // 配下へ写像・検証して書き換える (ArchiveExtractWorker と同じ理由)。
+    // 先頭 '/' は readEntryPath と違って落とさない (絶対パスは拒否する)。
+    // カレントアーカイブ内ディレクトリの外を指すリンクは、リンク先が展開されない
+    // ので作れない。これも拒否する。
+    QString linkName = decodeArchiveHardlinkName(entry, nameEncoding);
+    if (!linkName.isNull()) {
+      while (linkName.endsWith(QLatin1Char('/'))) linkName.chop(1);
+      QString linkRel = linkName;
+      bool linkOk = true;
+      if (!m_currentInnerDir.isEmpty()) {
+        const QString prefix = m_currentInnerDir + QLatin1Char('/');
+        if (linkRel.startsWith(prefix)) {
+          linkRel.remove(0, prefix.size());
+        } else {
+          linkOk = false;
+        }
+      }
+      const QString linkDest =
+        linkOk ? ArchivePath::safeJoinExtractPath(destDir, linkRel) : QString();
+      if (linkDest.isEmpty() || FsLink::isLink(linkDest)) {
+        emit errorOccurred(entryPath,
+          QStringLiteral("Refused unsafe hard link target: %1").arg(linkName));
+        success = false;
+        continue;
+      }
+      setArchiveEntryHardlink(entry, linkDest);
+    }
 
     progress.currentFile = destPath;
     emit progressUpdated(progress);

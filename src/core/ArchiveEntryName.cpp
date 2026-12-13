@@ -106,4 +106,30 @@ QString decodeArchiveEntryName(struct archive_entry* entry,
   return QString();
 }
 
+QString decodeArchiveHardlinkName(struct archive_entry* entry,
+                                  const QString& encoding) {
+  if (!entry) return QString();
+  // 生バイト優先の理由は decodeArchiveEntryName と同じ。
+  if (const char* name = archive_entry_hardlink(entry)) {
+    return decodeBytes(QByteArray(name), encoding);
+  }
+  if (const char* uname = archive_entry_hardlink_utf8(entry)) {
+    return decodeBytes(QByteArray(uname), encoding);
+  }
+#ifdef Q_OS_WIN
+  if (const wchar_t* wname = archive_entry_hardlink_w(entry)) {
+    return QString::fromWCharArray(wname);
+  }
+#endif
+  return QString();
+}
+
+void setArchiveEntryHardlink(struct archive_entry* entry, const QString& path) {
+#ifdef Q_OS_WIN
+  archive_entry_copy_hardlink_w(entry, reinterpret_cast<const wchar_t*>(path.utf16()));
+#else
+  archive_entry_set_hardlink(entry, path.toUtf8().constData());
+#endif
+}
+
 } // namespace Farman

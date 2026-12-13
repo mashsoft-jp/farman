@@ -3,6 +3,7 @@
 #include "core/ArchiveEntryName.h"
 #include "core/IArchivePlugin.h"
 #include "utils/ArchivePath.h"
+#include "utils/FsLink.h"
 #include <QDir>
 #include <QFileInfo>
 #include <QString>
@@ -193,6 +194,23 @@ void ArchiveExtractWorker::run() {
 #else
     archive_entry_set_pathname(entry, destPath.toUtf8().constData());
 #endif
+
+    // ハードリンク: リンク先 (アーカイブ内パス) も pathname と同じく検証し、
+    // outputDir 配下の実パスへ書き換える。libarchive はリンク先を検証せず
+    // link(2) に渡すので、そのままだと展開先の外のファイルへのハードリンクを
+    // 作られる。リンク先が既にシンボリックリンクになっている場合も、リンクの先の
+    // 実体へハードリンクされうるので拒否する。
+    const QString linkName = decodeArchiveHardlinkName(entry, nameEncoding);
+    if (!linkName.isNull()) {
+      const QString linkDest = ArchivePath::safeJoinExtractPath(outputDir, linkName);
+      if (linkDest.isEmpty() || FsLink::isLink(linkDest)) {
+        emit errorOccurred(origName,
+          QStringLiteral("Refused unsafe hard link target: %1").arg(linkName));
+        success = false;
+        continue;
+      }
+      setArchiveEntryHardlink(entry, linkDest);
+    }
 
     progress.currentFile = destPath;
     emit progressUpdated(progress);

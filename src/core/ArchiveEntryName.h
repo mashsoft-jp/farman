@@ -26,6 +26,20 @@ namespace Farman {
 QString decodeArchiveEntryName(struct archive_entry* entry,
                                const QString& encoding = QString());
 
+// ハードリンクエントリのリンク先 (アーカイブ内パス) を decodeArchiveEntryName と
+// 同じ規則で QString 化する。ハードリンクでなければ null QString を返す。
+//
+// libarchive の write_disk はリンク先をそのまま link(2) に渡す (相対ならプロセスの
+// カレントディレクトリ基準)。展開ワーカーは pathname と同じくリンク先も
+// safeJoinExtractPath で検証し、setArchiveEntryHardlink で展開先の実パスへ
+// 書き換えてから write_header すること。書き換えないと、細工したアーカイブで
+// 展開先の外のファイルへのハードリンクを作られる。
+QString decodeArchiveHardlinkName(struct archive_entry* entry,
+                                  const QString& encoding = QString());
+
+// ハードリンクのリンク先を設定する (Windows はワイド文字版で設定)。
+void setArchiveEntryHardlink(struct archive_entry* entry, const QString& path);
+
 // 形式ごとの「エントリ名の文字コード」ルール 1 件。
 // patterns はアーカイブファイル名に対する glob ("*.zip" 等)。
 struct FilenameEncodingRule {
