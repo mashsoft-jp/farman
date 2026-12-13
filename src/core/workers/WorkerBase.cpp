@@ -1,5 +1,6 @@
 #include "WorkerBase.h"
 #include <QDir>
+#include <QFile>
 #include <QDirIterator>
 #include <QFileInfo>
 #include "utils/FsLink.h"
@@ -96,6 +97,61 @@ OverwriteResolution WorkerBase::resolveOverwrite(
   return resolution;
 }
 
+WorkerBase::ExtractTarget WorkerBase::resolveExtractTarget(
+    const QString& srcLabel, QString& dstPath, bool entryIsDir, QString* error) {
+  // リネーム先がさらに既存と衝突したら、もう一度確認する (上限付き)。
+  for (int attempt = 0; attempt < 100; ++attempt) {
+    if (!FsLink::entryExists(dstPath)) return ExtractTarget::Proceed;
+
+    const QFileInfo fi(dstPath);
+    const bool isLink = FsLink::isLink(fi);
+    if (entryIsDir) {
+      // 既存の実ディレクトリへはそのまま中身を書き足す (コピーのマージと同じ)。
+      if (!isLink && fi.isDir()) return ExtractTarget::Proceed;
+      if (error) {
+        *error = isLink
+          ? QStringLiteral("Destination is a symbolic link: %1").arg(dstPath)
+          : QStringLiteral("Destination exists and is not a directory: %1").arg(dstPath);
+      }
+      return ExtractTarget::Error;
+    }
+
+    const OverwriteResolution res = resolveOverwrite(srcLabel, dstPath);
+    switch (res.action) {
+      case OverwriteResolution::Action::Overwrite: {
+        bool removed = false;
+        if (isLink) {
+          removed = FsLink::removeLink(dstPath);
+        } else if (fi.isDir()) {
+          removed = FsLink::removeTree(dstPath);
+        } else {
+          removed = QFile::remove(dstPath);
+        }
+        if (!removed) {
+          if (error) {
+            *error = QStringLiteral("Could not remove existing file: %1").arg(dstPath);
+          }
+          return ExtractTarget::Error;
+        }
+        return ExtractTarget::Proceed;
+      }
+      case OverwriteResolution::Action::Rename:
+        if (res.targetPath.isEmpty() || res.targetPath == dstPath) {
+          if (error) *error = QStringLiteral("Invalid new name for %1").arg(dstPath);
+          return ExtractTarget::Error;
+        }
+        dstPath = res.targetPath;
+        continue;
+      case OverwriteResolution::Action::Skip:
+        return ExtractTarget::Skip;
+      case OverwriteResolution::Action::Cancel:
+        return ExtractTarget::Cancel;
+    }
+  }
+  if (error) *error = QStringLiteral("Could not find a free name for %1").arg(dstPath);
+  return ExtractTarget::Error;
+}
+
 QString WorkerBase::generateUniqueName(const QString& path) const {
   QFileInfo info(path);
   const QString dir      = info.absolutePath();
@@ -122,7 +178,8 @@ QString WorkerBase::generateUniqueName(const QString& path) const {
     suffix.replace(QStringLiteral("{n}"), QString::number(n));
     const QString candidate     = base + suffix + ext;
     const QString candidatePath = dir + "/" + candidate;
-    if (!QFileInfo::exists(candidatePath)) {
+    // リンク切れのシンボリックリンクも「ある」とみなす (上書きしない)。
+    if (!FsLink::entryExists(candidatePath)) {
       return candidatePath;
     }
   }

@@ -243,6 +243,9 @@ private:
   void finishBackgroundTask(ProgressDialog* dialog, bool success);
   // items / destDirs がバックグラウンド実行中のディレクトリに触れるなら、
   // エラーダイアログを出して false を返す (判定規則は PathLock を参照)。
+  // ワーカーの overwriteRequired を OverwriteDialog につなぐ (UI スレッドで
+  // 開いて結果を返す。BlockingQueuedConnection)。
+  void connectOverwritePrompt(WorkerBase* worker);
   bool ensureNotLockedByBackground(const QStringList& items,
                                    const QStringList& destDirs = QStringList());
 

@@ -74,6 +74,18 @@ protected:
     const QString& dstPath
   );
 
+  // アーカイブ展開で、書き出し先 dstPath に既存のエントリがあるときの処理。
+  // コピーと同じ上書き規則 (resolveOverwrite) に従う。
+  //   - 既存が無い / ディレクトリ同士 (中身をマージ) → Proceed
+  //   - 上書き: 既存を消して (リンクはリンク自体を消す) Proceed
+  //   - リネーム: dstPath を新しいパスに書き換えて Proceed
+  //   - スキップ → Skip / 中止 → Cancel
+  //   - ディレクトリを書く位置にファイル・リンクがある、既存を消せない → Error
+  //     (理由を *error に入れる)
+  enum class ExtractTarget { Proceed, Skip, Cancel, Error };
+  ExtractTarget resolveExtractTarget(const QString& srcLabel, QString& dstPath,
+                                     bool entryIsDir, QString* error);
+
   // "foo.txt" → "foo (1).txt", "foo (2).txt" … のように既存ファイルと衝突しない
   // ファイル名を生成して返す（m_autoRenameTemplate を使用）。
   QString generateUniqueName(const QString& path) const;

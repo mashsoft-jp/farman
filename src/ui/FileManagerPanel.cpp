@@ -1794,6 +1794,10 @@ void FileManagerPanel::copySelectedFiles() {
     auto* worker = new ArchiveExtractEntriesWorker(
       archiveAbs, selFiles, selDirs, innerCurrent, destDir, filesTotal,
       archivePassword, this);
+    // 展開先に同名があるときはコピーと同じ上書き確認を出す。
+    worker->setOverwriteMode(OverwriteMode::Ask);
+    worker->setAutoRenameTemplate(Settings::instance().autoRenameTemplate());
+    connectOverwritePrompt(worker);
     ProgressDialog* dialog = new ProgressDialog(tr("Extracting files..."), this);
     dialog->setWorker(worker);
 
@@ -2637,8 +2641,8 @@ void FileManagerPanel::extractArchive() {
   //   - 既定 (createSubdir): 出力先の下に「アーカイブ名のディレクトリ」を作る。
   //     既に同名があればリネーム入力、キャンセルで中止。
   //   - 直接展開: 出力先へそのまま展開する。出力先は既に存在しているので
-  //     同名チェックは行わない (中身が既存ファイルとぶつかった場合の扱いは
-  //     展開ワーカー側の上書き規則に従う)。
+  //     同名チェックは行わない (中身が既存ファイルとぶつかった場合は、
+  //     展開ワーカーがコピーと同じ上書き確認ダイアログを出す)。
   QString targetDir = outputDir;
   // 展開後にカーソルを合わせる名前。サブディレクトリを作ったときだけ意味を持つ。
   QString createdDirName;
@@ -2701,6 +2705,11 @@ void FileManagerPanel::extractArchive() {
 
   ArchiveExtractWorker* worker = new ArchiveExtractWorker(
     archivePath, targetDir, password, this);
+  // 直接展開などで中身が既存ファイルとぶつかったら、コピーと同じ上書き確認を
+  // 出す (以前は確認なしで置き換えていた)。
+  worker->setOverwriteMode(OverwriteMode::Ask);
+  worker->setAutoRenameTemplate(Settings::instance().autoRenameTemplate());
+  connectOverwritePrompt(worker);
   ProgressDialog* dialog = new ProgressDialog(tr("Extracting archive..."), this);
   dialog->setWorker(worker);
 
@@ -3291,6 +3300,16 @@ void FileManagerPanel::abortBackgroundTask() {
     .arg(m_bgIsMove ? QStringLiteral("move") : QStringLiteral("copy")));
   m_bgWorker->requestCancel();
   m_bgWorker->wait();
+}
+
+void FileManagerPanel::connectOverwritePrompt(WorkerBase* worker) {
+  connect(worker, &WorkerBase::overwriteRequired, this,
+    [this](const QString& src, const QString& dst, OverwriteDecision* decision) {
+      OverwriteDialog dlg(src, dst, this);
+      dlg.exec();
+      *decision = dlg.decision();
+    },
+    Qt::BlockingQueuedConnection);
 }
 
 bool FileManagerPanel::ensureNotLockedByBackground(const QStringList& items,

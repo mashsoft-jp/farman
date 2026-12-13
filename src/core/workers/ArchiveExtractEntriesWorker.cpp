@@ -78,6 +78,12 @@ void ArchiveExtractEntriesWorker::run() {
   QString destDir = QFileInfo(m_destDir).canonicalFilePath();
   if (destDir.isEmpty()) destDir = m_destDir;
 
+  // 上書き確認ダイアログの「元」に出す表記 (アーカイブ名: 中のパス)。
+  const QString archiveFileName = QFileInfo(m_archivePath).fileName();
+  auto entryLabel = [&archiveFileName](const QString& inner) {
+    return archiveFileName + QStringLiteral(": ") + inner;
+  };
+
   // 高速判定用に Set 化。selectedDirs は trailing '/' 付きの prefix にして
   // startsWith でも使えるようにしておく。
   const QSet<QString> fileSet(m_selectedFiles.cbegin(), m_selectedFiles.cend());
@@ -144,11 +150,22 @@ void ArchiveExtractEntriesWorker::run() {
           continue;  // カレントディレクトリ自身のエントリはスキップ
         }
       }
-      const QString destPath =
+      QString destPath =
         ArchivePath::safeJoinExtractPath(destDir, relative);
       if (destPath.isEmpty()) {
         emit errorOccurred(entryPath,
           QStringLiteral("Refused unsafe archive entry path: %1").arg(entryPath));
+        success = false;
+        continue;
+      }
+      // 既存のファイルとぶつかったらコピーと同じ上書き確認をする。
+      QString conflictError;
+      const ExtractTarget target = resolveExtractTarget(
+        entryLabel(entryPath), destPath, e.isDir, &conflictError);
+      if (target == ExtractTarget::Cancel) { requestCancel(); success = false; break; }
+      if (target == ExtractTarget::Skip) continue;
+      if (target == ExtractTarget::Error) {
+        emit errorOccurred(entryPath, conflictError);
         success = false;
         continue;
       }
@@ -202,7 +219,7 @@ void ArchiveExtractEntriesWorker::run() {
   archive_write_disk_set_options(dst,
     ARCHIVE_EXTRACT_TIME    | ARCHIVE_EXTRACT_PERM |
     ARCHIVE_EXTRACT_ACL     | ARCHIVE_EXTRACT_FFLAGS |
-    ARCHIVE_EXTRACT_SECURE_SYMLINKS);
+    ARCHIVE_EXTRACT_SECURE_SYMLINKS | ARCHIVE_EXTRACT_NO_OVERWRITE);
   archive_write_disk_set_standard_lookup(dst);
 
   WorkerProgress progress;
@@ -276,12 +293,27 @@ void ArchiveExtractEntriesWorker::run() {
     }
     // Zip Slip 対策: 結合・正規化後に destDir 配下に収まることを検証。
     // 危険エントリ 1 件で操作全体を失敗扱いにする (success=false)。
-    const QString destPath = ArchivePath::safeJoinExtractPath(destDir, relative);
+    QString destPath = ArchivePath::safeJoinExtractPath(destDir, relative);
     if (destPath.isEmpty()) {
       emit errorOccurred(entryPath,
         QStringLiteral("Refused unsafe archive entry path: %1").arg(entryPath));
       success = false;
       continue;
+    }
+    // 既存のファイルとぶつかったらコピーと同じ上書き確認をする (以前は
+    // libarchive が黙って置き換えていた)。リネームなら destPath が変わる。
+    {
+      QString conflictError;
+      const ExtractTarget target = resolveExtractTarget(
+        entryLabel(entryPath), destPath,
+        archive_entry_filetype(entry) == AE_IFDIR, &conflictError);
+      if (target == ExtractTarget::Cancel) { requestCancel(); success = false; break; }
+      if (target == ExtractTarget::Skip) continue;
+      if (target == ExtractTarget::Error) {
+        emit errorOccurred(entryPath, conflictError);
+        success = false;
+        continue;
+      }
     }
 #ifdef Q_OS_WIN
     archive_entry_copy_pathname_w(entry, asWChar(destPath));
