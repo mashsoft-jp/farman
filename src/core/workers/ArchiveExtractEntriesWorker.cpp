@@ -218,7 +218,7 @@ void ArchiveExtractEntriesWorker::run() {
     return;
   }
 
-  // 書き出し先 (disk) を準備。Permissions / ACL / FFLAGS は反映、Time は反映する。
+  // 書き出し先 (disk) を準備。Time だけ反映する (権限は umask 適用、下記)。
   // SECURE_SYMLINKS は Zip Slip 対策 (link → 外部パス + 後続エントリで脱出)。
   // エントリ名の文字コードは形式ごとの設定 (空 = 自動判別)。ループ内で
   // 毎回引かないよう、ここで 1 回だけ引く。
@@ -226,9 +226,12 @@ void ArchiveExtractEntriesWorker::run() {
     filenameEncodingFor(QFileInfo(m_archivePath).fileName());
 
   struct archive* dst = archive_write_disk_new();
+  // PERM / ACL / FFLAGS は付けない。付けるとアーカイブの値どおりに復元され、
+  // umask を無視した 0777 や setuid / setgid、消せないファイル (uchg や拒否
+  // ACL) を作られる。付けなければ libarchive は umask を適用し、setuid /
+  // setgid / sticky を落とす (実行ビットは残る)。
   archive_write_disk_set_options(dst,
-    ARCHIVE_EXTRACT_TIME    | ARCHIVE_EXTRACT_PERM |
-    ARCHIVE_EXTRACT_ACL     | ARCHIVE_EXTRACT_FFLAGS |
+    ARCHIVE_EXTRACT_TIME |
     ARCHIVE_EXTRACT_SECURE_SYMLINKS | ARCHIVE_EXTRACT_NO_OVERWRITE);
   archive_write_disk_set_standard_lookup(dst);
 

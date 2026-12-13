@@ -193,6 +193,7 @@ qt_add_executable(farman
   src/utils/ArchivePath.cpp
   src/utils/FsLink.cpp
   src/utils/Quarantine.cpp
+  src/utils/SafeLinks.cpp
   src/utils/RestartSupport.cpp
   src/utils/MediaMatchers.cpp
   src/utils/MarkdownSanitize.cpp
@@ -425,6 +426,7 @@ set(FARMAN_PLUGIN_COMMON_SOURCES
   src/utils/EnterClickFilter.cpp
   # setMarkdown に渡す前の raw HTML 無害化。Markdown ビュアープラグインが使う。
   src/utils/MarkdownSanitize.cpp
+  src/utils/SafeLinks.cpp
   # 対象ファイルパターンの照合。IViewerPlugin::canHandle() が使う。
   src/utils/MediaMatchers.cpp
   # ショートカットのコマンドカタログ（プラグインの取得 API 実装で使う）と、

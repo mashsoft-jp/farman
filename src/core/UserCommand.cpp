@@ -185,4 +185,22 @@ QStringList splitArgsTemplate(const QString& line) {
   return QProcess::splitCommand(line);
 }
 
+QString describeUserCommands(const QList<UserCommand>& cmds, int maxLines) {
+  QStringList lines;
+  int shown = 0;
+  for (const UserCommand& c : cmds) {
+    if (shown >= maxLines) break;
+    QString line = c.program;
+    const QString args = joinArgsTemplate(c.argsTemplate);
+    if (!args.isEmpty()) line += QLatin1Char(' ') + args;
+    lines << QStringLiteral("• %1: %2").arg(c.name, line);
+    ++shown;
+  }
+  if (cmds.size() > shown) {
+    lines << QCoreApplication::translate("Farman::ExternalAppsTab", "(and %n more)", nullptr,
+                                         int(cmds.size() - shown));
+  }
+  return lines.join(QLatin1Char('\n'));
+}
+
 } // namespace Farman

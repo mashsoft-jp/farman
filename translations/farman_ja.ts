@@ -3382,6 +3382,12 @@ Used as the initial value in the Search dialog&apos;s Exclude dirs field.</sourc
 </context>
 <context>
     <name>Farman::ExternalAppsTab</name>
+    <message numerus="yes">
+        <source>(and %n more)</source>
+        <translation>
+            <numerusform>(ほか %n 件)</numerusform>
+        </translation>
+    </message>
     <message>
         <source>Custom Commands</source>
         <translation type="vanished">ユーザー定義コマンド</translation>
@@ -4544,6 +4550,10 @@ What would you like to do?</source>
 </context>
 <context>
     <name>Farman::GeneralTab</name>
+    <message>
+        <source>External commands in this file (they will be run from the Tools menu):</source>
+        <translation>このファイルに含まれる外部コマンド (ツールメニューから実行されます):</translation>
+    </message>
     <message>
         <location filename="../src/ui/GeneralTab.cpp" line="45"/>
         <source>Startup Settings</source>

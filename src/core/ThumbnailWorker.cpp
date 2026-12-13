@@ -17,6 +17,9 @@ namespace Farman {
 
 namespace {
 
+// アーカイブ内の画像からサムネイルを作るとき、読み込む元データの上限。
+constexpr qint64 kMaxThumbnailSourceBytes = 64LL * 1024 * 1024;
+
 // アーカイブから 1 つの entry を取り出して画像化する。失敗時は null QImage。
 // 同期ブロッキング (worker thread 内で呼ばれる)。entry が大きい場合は丸ごと
 // メモリに読み込むので、アーカイブ内 4K 写真などで一時的に数 MB 使う。
@@ -59,10 +62,14 @@ QImage loadImageFromArchive(const QString& archivePath, const QString& innerPath
       archive_read_data_skip(src);
       continue;
     }
-    // 目的の entry を見つけた → データ全体を読み出す
+    // 目的の entry を見つけた → データ全体を読み出す。ただしサムネイル用なので
+    // 上限 (kMaxThumbnailSourceBytes) を超えるものは読まない。上限が無いと、
+    // `x.jpg` という名前の展開爆弾がアーカイブにあるだけで、一覧を開いた時点で
+    // メモリを使い切る (ヘッダのサイズ申告も信用できないので読みながら数える)。
     QByteArray data;
     const qint64 sizeHint = static_cast<qint64>(archive_entry_size(entry));
-    if (sizeHint > 0) data.reserve(static_cast<int>(qMin<qint64>(sizeHint, INT_MAX)));
+    if (sizeHint > kMaxThumbnailSourceBytes) break;
+    if (sizeHint > 0) data.reserve(static_cast<qsizetype>(sizeHint));
     char buf[16 * 1024];
     while (true) {
       const la_ssize_t n = archive_read_data(src, buf, sizeof(buf));
@@ -72,7 +79,11 @@ QImage loadImageFromArchive(const QString& archivePath, const QString& innerPath
         break;
       }
       if (n == 0) break;
-      data.append(buf, static_cast<int>(n));
+      if (data.size() + n > kMaxThumbnailSourceBytes) {
+        data.clear();
+        break;
+      }
+      data.append(buf, static_cast<qsizetype>(n));
     }
     if (!data.isEmpty()) {
       img.loadFromData(data);

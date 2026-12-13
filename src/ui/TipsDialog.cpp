@@ -1,4 +1,5 @@
 #include "TipsDialog.h"
+#include "utils/SafeLinks.h"
 
 #include "keybinding/KeyBindingManager.h"
 #include "settings/Settings.h"
@@ -66,7 +67,7 @@ TipsDialog::TipsDialog(QWidget* parent)
   outer->addWidget(m_titleLabel);
 
   m_bodyView = new QTextBrowser(this);
-  m_bodyView->setOpenExternalLinks(true);
+  SafeLinks::install(m_bodyView);
   m_bodyView->setFrameShape(QFrame::NoFrame);
   // 本文 (特に太字のキー) を読みやすくするため、大きめにする (見出しの 1.4 倍よりは小さく)。
   QFont bodyFont = m_bodyView->font();

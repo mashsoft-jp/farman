@@ -68,6 +68,10 @@ QString builtinUserCommandName(const QString& kind);
 // 引数テンプレートの 1 行表記 (ユーザーが UI で入力する形) と QStringList の相互変換。
 // `QProcess::splitCommand()` ベースで、シェル風のクォート (`"..."`, `'...'`) を尊重する。
 QString     joinArgsTemplate(const QStringList& args);
+
+// 確認ダイアログ用に「名前: プログラム 引数」を 1 行ずつ並べた文字列を返す。
+// maxLines を超えた分は「ほか N 件」とまとめる。
+QString     describeUserCommands(const QList<UserCommand>& cmds, int maxLines = 15);
 QStringList splitArgsTemplate(const QString& line);
 
 } // namespace Farman

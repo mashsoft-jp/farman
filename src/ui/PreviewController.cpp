@@ -345,6 +345,16 @@ void PreviewController::onDebounceTimeout() {
   }
 
   // 4-A. アーカイブ内エントリ: 一時展開してから通常ロード経路へ。
+  //      展開は GUI スレッドで同期に行うので、上限を超えるエントリは種別に
+  //      かかわらず展開しない (カーソルを合わせただけで巨大な展開が走り、
+  //      UI が固まったりディスクを使い切ったりしないように)。
+  if (m_pendingArchiveCtx && m_pendingFileSize > maxBytes) {
+    m_pane->showUnsupported(tr("File too large to preview (%1).\n"
+                               "Press Enter to open in viewer.")
+                              .arg(humanReadableSize(m_pendingFileSize)));
+    m_lastShownPath = m_pendingDisplayPath;
+    return;
+  }
   if (m_pendingArchiveCtx) {
     // 同じエントリの再要求はスキップ (lastShownPath は表示用パスで比較)。
     if (!m_pendingDisplayPath.isEmpty()
@@ -384,7 +394,9 @@ void PreviewController::onDebounceTimeout() {
     // 既に同じ展開先が存在し、サイズが合うならそのまま使う (再展開しない)。
     const QFileInfo existing(tempPath);
     if (!existing.exists() || existing.size() != m_pendingFileSize) {
-      if (!m_pendingArchiveCtx->extractEntryTo(m_pendingArchiveEntryPath, tempPath)) {
+      // 申告サイズが偽りでも上限で打ち切る。
+      if (!m_pendingArchiveCtx->extractEntryTo(m_pendingArchiveEntryPath, tempPath,
+                                               maxBytes)) {
         m_pane->showUnsupported(tr("Failed to extract '%1' from archive.")
                                   .arg(m_pendingArchiveEntryPath));
         m_lastShownPath = m_pendingDisplayPath;

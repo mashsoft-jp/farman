@@ -1,4 +1,5 @@
 #include "MarkdownView.h"
+#include "utils/SafeLinks.h"
 
 #include "settings/Settings.h"
 #include "viewer/ViewerShortcutMap.h"
@@ -227,7 +228,9 @@ void MarkdownView::setupUi() {
   m_sourcePane->installEventFilter(this);
 
   m_browser = new QTextBrowser(m_splitter);
-  m_browser->setOpenExternalLinks(true);  // リンクはクリックで OS 既定ブラウザ
+  // リンクはクリックで OS 既定ブラウザ。開くのは http / https / mailto だけ
+  // (ファイルの中身は信頼できないので、任意の URL スキームを OS に渡さない)。
+  SafeLinks::install(m_browser);
   m_browser->setReadOnly(true);
 
   m_splitter->setStretchFactor(0, 0);

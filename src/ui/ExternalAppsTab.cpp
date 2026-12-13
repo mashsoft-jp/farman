@@ -555,7 +555,10 @@ void ExternalAppsTab::onImportCommands() {
   // Replace / Append を選択させる
   const int choice = choose(this,
     tr("Import Commands"),
-    tr("Imported %1 command(s). How should they be applied?").arg(filtered.size()),
+    // 取り込むと Tools メニューから実行されるので、中身 (プログラムと引数) を
+    // 見せてから選ばせる。
+    tr("Imported %1 command(s). How should they be applied?").arg(filtered.size())
+      + QStringLiteral("\n\n") + describeUserCommands(filtered),
     {
       { tr("Replace"), Qt::Key_R },
       { tr("Append"),  Qt::Key_A },

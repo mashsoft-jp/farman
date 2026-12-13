@@ -349,7 +349,8 @@ QList<const ArchiveEntry*> ArchiveContext::childrenOf(const QString& innerDir) c
 }
 
 bool ArchiveContext::extractEntryTo(const QString& entryPath,
-                                    const QString& destPath) const {
+                                    const QString& destPath,
+                                    qint64 maxBytes) const {
   // Zip Slip 防衛: アーカイブ内パス側に `..` や NUL があれば即拒否。
   // (呼び出し側が destPath を信頼できる場所に組み立てている前提だが、念のため
   //  entryPath 単体でも検査しておく)。
@@ -367,6 +368,11 @@ bool ArchiveContext::extractEntryTo(const QString& entryPath,
   if (IArchivePlugin* plugin =
         ArchiveDispatcher::instance().pluginForPath(archivePath)) {
     if (!plugin->extractEntry(readFrom, entryPath, destPath, password)) return false;
+    // プラグインには上限を渡せないので、書き出し後に確かめる。
+    if (maxBytes >= 0 && QFileInfo(destPath).size() > maxBytes) {
+      QFile::remove(destPath);
+      return false;
+    }
     // 開く / プレビュー用の一時ファイルにも、ダウンロード由来の印を引き継ぐ。
     Quarantine::apply(destPath, Quarantine::read(readFrom));
     return true;
@@ -413,10 +419,15 @@ bool ArchiveContext::extractEntryTo(const QString& entryPath,
     }
 
     found = true;
+    if (maxBytes >= 0 && archive_entry_size_is_set(entry)
+        && archive_entry_size(entry) > maxBytes) {
+      break;  // 申告サイズの時点で上限超え
+    }
     QFile out(destPath);
     if (!out.open(QIODevice::WriteOnly | QIODevice::Truncate)) break;
 
     bool writeOk = true;
+    qint64 total = 0;
     const void* buf = nullptr;
     size_t      sz  = 0;
     la_int64_t  off = 0;
@@ -424,6 +435,8 @@ bool ArchiveContext::extractEntryTo(const QString& entryPath,
       const int rr = archive_read_data_block(a, &buf, &sz, &off);
       if (rr == ARCHIVE_EOF) break;
       if (rr < ARCHIVE_OK)  { writeOk = false; break; }
+      total += static_cast<qint64>(sz);
+      if (maxBytes >= 0 && total > maxBytes) { writeOk = false; break; }
       const qint64 written = out.write(reinterpret_cast<const char*>(buf), sz);
       if (written < 0 || static_cast<size_t>(written) != sz) {
         writeOk = false; break;

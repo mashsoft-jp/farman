@@ -183,6 +183,40 @@ QString innerBaseName(const QString& innerPath) {
   return innerPath.mid(slash + 1);
 }
 
+#ifdef Q_OS_WIN
+namespace {
+
+// Windows でそのまま使うと意図しない場所・ものを指すセグメントを弾く。
+//   - `:` を含む: `x.txt:stream` は代替データストリーム、`C:x` はドライブ相対
+//   - 末尾が `.` か空白: Win32 はこれを落として解釈するため、`.. ` や `..  .`
+//     が `..` (親ディレクトリ) になり、上の `..` 検査をすり抜ける
+//   - デバイス名 (CON / PRN / AUX / NUL / COM1-9 / LPT1-9、拡張子付きも)
+bool isSafeWindowsPathSegment(const QString& part) {
+  if (part.contains(QLatin1Char(':'))) return false;
+  const QChar last = part.back();
+  if (last == QLatin1Char('.') || last == QLatin1Char(' ')) return false;
+  for (const QChar c : part) {
+    if (c.unicode() < 0x20) return false;  // 制御文字は Windows では使えない
+  }
+  QString stem = part.left(part.indexOf(QLatin1Char('.')) < 0
+                             ? part.size() : part.indexOf(QLatin1Char('.')));
+  while (stem.endsWith(QLatin1Char(' '))) stem.chop(1);
+  stem = stem.toUpper();
+  static const QStringList kDevices = {
+    QStringLiteral("CON"), QStringLiteral("PRN"), QStringLiteral("AUX"),
+    QStringLiteral("NUL"), QStringLiteral("CONIN$"), QStringLiteral("CONOUT$")};
+  if (kDevices.contains(stem)) return false;
+  if (stem.size() == 4
+      && (stem.startsWith(QLatin1String("COM")) || stem.startsWith(QLatin1String("LPT")))
+      && stem.at(3) >= QLatin1Char('0') && stem.at(3) <= QLatin1Char('9')) {
+    return false;
+  }
+  return true;
+}
+
+} // namespace
+#endif
+
 QString safeJoinExtractPath(const QString& outputDir, const QString& entryName) {
   if (entryName.isEmpty() || outputDir.isEmpty()) return {};
 
@@ -212,6 +246,9 @@ QString safeJoinExtractPath(const QString& outputDir, const QString& entryName) 
     if (part == QStringLiteral("."))  return {};
     if (part == QStringLiteral("..")) return {};
     if (part.contains(QChar(0)))      return {};         // NUL 注入を弾く
+#ifdef Q_OS_WIN
+    if (!isSafeWindowsPathSegment(part)) return {};
+#endif
     clean.append(part);
   }
   if (clean.isEmpty()) return {};

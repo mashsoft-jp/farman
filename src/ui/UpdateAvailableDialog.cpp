@@ -1,4 +1,5 @@
 #include "UpdateAvailableDialog.h"
+#include "utils/SafeLinks.h"
 #include "utils/MarkdownSanitize.h"
 
 #include <QDesktopServices>
@@ -30,7 +31,7 @@ UpdateAvailableDialog::UpdateAvailableDialog(const QString& currentVersion,
   // ── ヘッダ: 現在版 / 最新版 / Release page リンク ──
   auto* header = new QLabel(this);
   header->setTextFormat(Qt::RichText);
-  header->setOpenExternalLinks(true);
+  SafeLinks::install(header);
   header->setText(tr(
     "<b>A new version of farman is available.</b><br><br>"
     "Current: <b>%1</b><br>"
@@ -43,7 +44,7 @@ UpdateAvailableDialog::UpdateAvailableDialog(const QString& currentVersion,
 
   // ── リリースノート (Markdown を QTextBrowser でレンダリング) ──
   m_notesView = new QTextBrowser(this);
-  m_notesView->setOpenExternalLinks(true);
+  SafeLinks::install(m_notesView);
   if (!release.body.isEmpty()) {
     // 本文は GitHub のリリースノート (ネットワーク越しの外部文字列)。生の
     // "<...>" が HTML タグ扱いされると以降が消えるので必ず無害化してから渡す

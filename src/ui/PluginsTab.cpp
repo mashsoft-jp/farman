@@ -1,4 +1,5 @@
 #include "PluginsTab.h"
+#include "utils/SafeLinks.h"
 
 #include "core/ArchiveDispatcher.h"
 #include "core/PluginDownloader.h"
@@ -798,7 +799,7 @@ void PluginsTab::showRowDetails(int index) {
       QStringLiteral("<a href=\"%1\">%2</a>").arg(url.toHtmlEscaped(), text.toHtmlEscaped()),
       &dialog);
     link->setTextInteractionFlags(Qt::TextBrowserInteraction);
-    link->setOpenExternalLinks(true);
+    SafeLinks::install(link);
     link->setWordWrap(true);
     form->addRow(label, link);
   };

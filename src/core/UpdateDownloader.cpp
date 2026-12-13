@@ -397,32 +397,47 @@ void UpdateDownloader::runInstall() {
   // して落ちたらホームに fallback。
   // シェルスクリプトを worktree 外に書き出して bash で実行する形に。
   const QString dmgPath = m_savePath;
-  const QString script = QStringLiteral(R"(#!/bin/bash
+  // スクリプト中に `)"` が出てくるので raw string の区切りに BASH を付ける。
+  const QString script = QStringLiteral(R"BASH(#!/bin/bash
 set -e
-# パスは引数で受け取る (スクリプト本文に埋め込むとクォートを壊せるため)。
+# パスと期待する Team ID は引数で受け取る (スクリプト本文に埋め込むとクォートを
+# 壊せるため)。
 DMG="$1"
+EXPECTED_TEAM="$2"
 # 自分自身 (farman プロセス) が終了するのを待ってからインストール開始。
 # Mac は実行中の .app を上書きすると pid 不整合になるため。
 sleep 2
-MOUNT=$(/usr/bin/hdiutil attach -nobrowse -noverify -noautoopen "$DMG" | tail -1 | awk '{print $3}')
-if [ -z "$MOUNT" ]; then echo "mount failed"; exit 1; fi
+# 専用の空ディレクトリにマウントする。`hdiutil attach` の出力からマウント先を
+# 拾う方式は、同名ボリュームが既にあると "/Volumes/farman 1" の空白で切れて、
+# 別の DMG の farman.app をコピーしてしまう。
+MOUNT=$(/usr/bin/mktemp -d "${TMPDIR:-/tmp}/farman-update.XXXXXX")
+cleanup() { /usr/bin/hdiutil detach "$MOUNT" -quiet >/dev/null 2>&1 || true; rmdir "$MOUNT" 2>/dev/null || true; }
+trap cleanup EXIT
+/usr/bin/hdiutil attach -nobrowse -noautoopen -readonly -mountpoint "$MOUNT" "$DMG" >/dev/null
 APP_SRC="$MOUNT/farman.app"
+# farman 側でも確認済みだが、差し替えの直前にもう一度署名を確かめる。
+/usr/bin/codesign --verify --deep --strict "$APP_SRC"
+TEAM=$(/usr/bin/codesign -dv "$APP_SRC" 2>&1 | /usr/bin/sed -n 's/^TeamIdentifier=//p')
+if [ -z "$EXPECTED_TEAM" ] || [ "$TEAM" != "$EXPECTED_TEAM" ]; then
+  echo "signature team mismatch: $TEAM (expected $EXPECTED_TEAM)"; exit 1
+fi
 APP_DST_SYSTEM="/Applications/farman.app"
 APP_DST_USER="$HOME/Applications/farman.app"
 if [ -w /Applications ] || [ ! -e /Applications ]; then
-  rm -rf "$APP_DST_SYSTEM"
-  /bin/cp -R "$APP_SRC" "$APP_DST_SYSTEM"
-  INSTALLED="$APP_DST_SYSTEM"
+  DST="$APP_DST_SYSTEM"
 else
   mkdir -p "$HOME/Applications"
-  rm -rf "$APP_DST_USER"
-  /bin/cp -R "$APP_SRC" "$APP_DST_USER"
-  INSTALLED="$APP_DST_USER"
+  DST="$APP_DST_USER"
 fi
-/usr/bin/hdiutil detach "$MOUNT" -quiet || true
+# 先に隣へコピーしてから差し替える (コピーに失敗しても今のアプリが消えない)。
+NEW="$DST.new.$$"
+rm -rf "$NEW"
+/bin/cp -R "$APP_SRC" "$NEW"
+rm -rf "$DST"
+mv "$NEW" "$DST"
 # 新版を起動 (任意)
-/usr/bin/open "$INSTALLED"
-)");
+/usr/bin/open "$DST"
+)BASH");
 
   const QString scriptPath = updateCacheDir() + QStringLiteral("/install-mac.sh");
   QFile sf(scriptPath);
@@ -439,8 +454,11 @@ fi
     QFile::ReadGroup | QFile::ExeGroup |
     QFile::ReadOther | QFile::ExeOther);
 
+  const QString currentApp = runningAppBundlePath();
+  const QString expectedTeam =
+    currentApp.isEmpty() ? QString() : codeSignTeamId(currentApp);
   if (!QProcess::startDetached(QStringLiteral("/bin/bash"),
-                                { scriptPath, dmgPath })) {
+                                { scriptPath, dmgPath, expectedTeam })) {
     m_state = State::Idle;
     emit finished(false, QStringLiteral("Failed to launch install script"));
     return;

@@ -1,4 +1,9 @@
 #include "GeneralTab.h"
+#include "core/UserCommand.h"
+#include <QJsonObject>
+#include <QJsonDocument>
+#include <QJsonArray>
+#include <QFile>
 #include "settings/Settings.h"
 #include "keybinding/CommandRegistry.h"
 #include "utils/Dialogs.h"
@@ -643,11 +648,29 @@ void GeneralTab::onImportAllSettings() {
     this, tr("Import All Settings"), defaultDir, tr("JSON Files (*.json)"));
   if (path.isEmpty()) return;
 
+  // 設定ファイルには外部コマンド (ターミナル / エディタ / ユーザーコマンド) が
+  // 入っており、取り込むとそのまま実行されうる。中身を確認できるよう一覧を添える。
+  QString commandsNote;
+  {
+    QFile f(path);
+    if (f.open(QIODevice::ReadOnly)) {
+      const QJsonObject root = QJsonDocument::fromJson(f.readAll()).object();
+      QList<UserCommand> cmds;
+      for (const QJsonValue& v : root.value(QStringLiteral("userCommands")).toArray()) {
+        if (v.isObject()) cmds.append(userCommandFromJson(v.toObject()));
+      }
+      if (!cmds.isEmpty()) {
+        commandsNote = QStringLiteral("\n\n")
+          + tr("External commands in this file (they will be run from the Tools menu):")
+          + QLatin1Char('\n') + describeUserCommands(cmds);
+      }
+    }
+  }
   if (!confirm(this, tr("Import Settings"),
                tr("This will replace ALL current settings (bookmarks, custom "
                   "commands, color schemes, viewer options, paths, ...) with "
                   "the file's content. Any unsaved changes in this dialog "
-                  "will be lost. Continue?"),
+                  "will be lost. Continue?") + commandsNote,
                /*defaultYes=*/false)) {
     return;
   }

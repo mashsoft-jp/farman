@@ -1,4 +1,5 @@
 #include "WhatsNewDialog.h"
+#include "utils/SafeLinks.h"
 
 #include "settings/Settings.h"
 #include "utils/MarkdownSanitize.h"
@@ -22,7 +23,7 @@ WhatsNewDialog::WhatsNewDialog(const QString& version, const QString& markdown,
   auto* outer = new QVBoxLayout(this);
 
   m_notesView = new QTextBrowser(this);
-  m_notesView->setOpenExternalLinks(true);
+  SafeLinks::install(m_notesView);
   // 生の "<...>" が HTML タグ扱いされて以降の本文が消えるのを防ぐ
   // (MarkdownSanitize.h のコメント参照)。
   m_notesView->setMarkdown(MarkdownSanitize::neutralizeRawHtml(markdown));

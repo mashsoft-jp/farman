@@ -1,4 +1,5 @@
 #include "ArchiveTab.h"
+#include "utils/SafeLinks.h"
 
 #include <QCheckBox>
 #include <QCoreApplication>
@@ -576,7 +577,7 @@ void ArchiveTab::showFormatDetails(int row) {
         QStringLiteral("<a href=\"%1\">%1</a>").arg(rec.authorUrl.toHtmlEscaped()),
         &dialog);
       urlLabel->setTextInteractionFlags(Qt::TextBrowserInteraction);
-      urlLabel->setOpenExternalLinks(true);
+      SafeLinks::install(urlLabel);
       urlLabel->setWordWrap(true);
       form->addRow(tr("Author URL:"), urlLabel);
     }

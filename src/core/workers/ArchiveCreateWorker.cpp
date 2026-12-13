@@ -4,6 +4,10 @@
 #include <QFileInfo>
 #include <QDir>
 #include <QDirIterator>
+#include "utils/FsLink.h"
+#ifndef Q_OS_WIN
+#include <sys/stat.h>
+#endif
 #include <archive.h>
 #include <archive_entry.h>
 #ifndef Q_OS_WIN
@@ -173,15 +177,31 @@ void ArchiveCreateWorker::run() {
   archive_write_close(a);
   archive_write_free(a);
 
-  // キャンセルされた場合は不完全なファイルを削除
-  if (isCancelled()) {
+  // キャンセル・失敗のときは不完全なアーカイブを残さない (一部のファイルが
+  // 欠けたアーカイブを正常なものと取り違えないように)。
+  if (isCancelled() || !success) {
     QFile::remove(m_outputPath);
     emit finished(false);
     return;
   }
 
-  emit finished(success);
+  emit finished(true);
 }
+
+namespace {
+
+// 通常ファイルかどうか。ツリー内のリンクは呼び出し側で先に除外しているので、
+// ここに来るリンクはユーザーが直接選んだもの (従来どおり中身を入れる)。
+bool isRegularFile(const QString& path) {
+#ifdef Q_OS_WIN
+  return QFileInfo(path).isFile();
+#else
+  struct stat st;
+  return stat(QFile::encodeName(path).constData(), &st) == 0 && S_ISREG(st.st_mode);
+#endif
+}
+
+} // namespace
 
 bool ArchiveCreateWorker::addEntry(::archive* a,
                                    const QString& absPath,
@@ -189,6 +209,12 @@ bool ArchiveCreateWorker::addEntry(::archive* a,
   // 先にファイルを開いておく。open できない（= 権限無し）場合、ヘッダだけ
   // 書いてデータを書かない「壊れたエントリ」を残さないようここでエラー終了する。
   // QFile は Windows でも内部で UTF-16 path を使うので日本語パスが通る。
+  // 通常ファイル以外 (FIFO / ソケット / デバイス) は入れない。FIFO を開くと
+  // 書き手が現れるまでブロックし、キャンセルもできなくなる。
+  if (!isRegularFile(absPath)) {
+    emit errorOccurred(absPath, "Not a regular file; skipped");
+    return false;
+  }
   QFile f(absPath);
   if (!f.open(QIODevice::ReadOnly)) {
     emit errorOccurred(absPath, "Failed to open for reading");
@@ -310,7 +336,9 @@ bool ArchiveCreateWorker::addDirectoryRecursive(::archive* a,
     if (isCancelled()) return false;
     const QString childAbs = it.next();
     const QFileInfo childInfo(childAbs);
-    if (childInfo.isSymLink()) continue;  // シンボリックリンクは追跡しない
+    // シンボリックリンク / ジャンクションは追跡しない (ジャンクションは
+    // isSymLink() では拾えない)。
+    if (FsLink::isLink(childInfo)) continue;
 
     const QString childEntry = entryName + QLatin1Char('/') + childInfo.fileName();
     if (childInfo.isDir()) {

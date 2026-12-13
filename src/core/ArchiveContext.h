@@ -87,7 +87,10 @@ public:
   // 発見まで先頭から逐次読みする (大きなアーカイブでは線形時間)。
   // 暗号化エントリの場合、password が空文字以外なら archive_read_add_passphrase
   // で渡して復号する。
-  bool extractEntryTo(const QString& entryPath, const QString& destPath) const;
+  // maxBytes >= 0 なら、それを超えて書き出さない (超えたら失敗してファイルを
+  // 消す)。プレビューのように同期で展開する経路で、展開爆弾に備える。
+  bool extractEntryTo(const QString& entryPath, const QString& destPath,
+                      qint64 maxBytes = -1) const;
 
   // ── パスワード検証 ────────────────────────────
   // archivePath に対し、与えられた password で 1 つ目の暗号化エントリを試し

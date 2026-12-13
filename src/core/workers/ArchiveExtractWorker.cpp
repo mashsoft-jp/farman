@@ -174,9 +174,12 @@ void ArchiveExtractWorker::run() {
   // SECURE_SYMLINKS: 出力パス上にユーザーが書き込めない symlink があったら
   // 展開を拒否する。これがないと「先に link/ → /tmp/x を仕込み、後続で
   // link/foo を展開して /tmp/x/foo を書く」式の Zip Slip が成立する。
+  // PERM / ACL / FFLAGS は付けない。付けるとアーカイブの値どおりに復元され、
+  // umask を無視した 0777 や setuid / setgid、消せないファイル (uchg や拒否
+  // ACL) を作られる。付けなければ libarchive は umask を適用し、setuid /
+  // setgid / sticky を落とす (実行ビットは残る)。
   archive_write_disk_set_options(dst,
-    ARCHIVE_EXTRACT_TIME    | ARCHIVE_EXTRACT_PERM |
-    ARCHIVE_EXTRACT_ACL     | ARCHIVE_EXTRACT_FFLAGS |
+    ARCHIVE_EXTRACT_TIME |
     ARCHIVE_EXTRACT_SECURE_SYMLINKS | ARCHIVE_EXTRACT_NO_OVERWRITE);
   archive_write_disk_set_standard_lookup(dst);
 
