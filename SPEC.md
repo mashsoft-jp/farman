@@ -2770,9 +2770,16 @@ SHA256 チェックサム (`<asset>.sha256` という名前で同じリリース
 - **macOS は署名も確認する**: SHA256 は同じリリースから取るため、リリース
   自体が差し替えられた場合は防げない。そこで DMG を読み取り専用で一時
   マウントし、中の `farman.app` が `codesign --verify --deep --strict` を通り、
-  かつ **実行中の farman と同じ Team ID** で署名されていることを確かめてから
-  インストールする。実行中の farman 自体が Developer ID 署名でない (開発
+  かつ **Apple 発行の Developer ID Application 証明書で、実行中の farman と同じ
+  Team ID** で署名されていることを確かめてからインストールする。Team ID は
+  `codesign -dv` の表示を比べるのではなく、requirement
+  (`anchor apple generic` + Developer ID の証明書拡張 + `leaf[subject.OU]`) を
+  `codesign -R` で検査する (表示上の TeamIdentifier は自己署名の証明書の OU でも
+  作れるため)。実行中の farman 自体が Developer ID 署名でない (開発
   ビルド・ad-hoc 署名) 場合は検証できないので自動更新しない。
+  さらに中の `Info.plist` の `CFBundleShortVersionString` がリリースの版と一致し、
+  実行中の版より新しいことも確かめる (正規に署名された古い版への差し戻しを防ぐ)。
+  インストール用スクリプトも差し替えの直前に同じ署名と版を確かめ直す。
 - Windows / Linux の配布物は未署名のため、現状は SHA256 照合のみ
   (Authenticode 署名を導入したら同様に検証する)。
 - インストール用のヘルパースクリプトにはパスを引数で渡す (本文に埋め込まない)。

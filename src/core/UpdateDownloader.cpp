@@ -1,6 +1,7 @@
 #include "UpdateDownloader.h"
 
 #include "Logger.h"
+#include "UpdateChecker.h"
 
 #include <QCryptographicHash>
 #include <QDir>
@@ -68,10 +69,22 @@ QString codeSignTeamId(const QString& bundlePath) {
                &out, 30000)) {
     return QString();
   }
-  static const QRegularExpression re(QStringLiteral("^TeamIdentifier=(\\S+)$"),
+  // Apple の Team ID は英大文字と数字の 10 桁。それ以外 ("not set" など) は空。
+  static const QRegularExpression re(QStringLiteral("^TeamIdentifier=([A-Z0-9]{10})$"),
                                      QRegularExpression::MultilineOption);
-  const QString team = re.match(out).captured(1);
-  return team == QLatin1String("not set") ? QString() : team;
+  return re.match(out).captured(1);
+}
+
+// Apple が発行した Developer ID Application 証明書で、Team ID が team のものだけを
+// 通す codesign の requirement。TeamIdentifier の表示は自己署名の証明書でも
+// subject の OU から作れるので、文字列の比較だけでは足りない。
+//   1.2.840.113635.100.6.2.6  : Developer ID 中間 CA
+//   1.2.840.113635.100.6.1.13 : Developer ID Application の葉証明書
+QString developerIdRequirement(const QString& team) {
+  return QStringLiteral(
+    "=anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] exists "
+    "and certificate leaf[field.1.2.840.113635.100.6.1.13] exists "
+    "and certificate leaf[subject.OU] = \"%1\"").arg(team);
 }
 
 // 実行中の farman.app のパス (…/farman.app)。バンドル外なら空。
@@ -86,7 +99,7 @@ QString runningAppBundlePath() {
 // Developer ID (Team ID = expectedTeam) で正しく署名されているかを確かめる。
 // 問題なければ空文字、あればその理由を返す。
 QString verifyMacDmgSignature(const QString& dmgPath, const QString& workDir,
-                              const QString& expectedTeam) {
+                              const QString& expectedTeam, const QString& expectedVersion) {
   if (expectedTeam.isEmpty()) {
     return QStringLiteral(
       "This farman is not signed with a Developer ID, so the update's signature "
@@ -111,16 +124,27 @@ QString verifyMacDmgSignature(const QString& dmgPath, const QString& workDir,
   const QString app = QDir(mountDir.path()).filePath(QStringLiteral("farman.app"));
   if (!runTool(QStringLiteral("/usr/bin/codesign"),
                { QStringLiteral("--verify"), QStringLiteral("--deep"),
-                 QStringLiteral("--strict"), app },
+                 QStringLiteral("--strict"), QStringLiteral("-R"),
+                 developerIdRequirement(expectedTeam), app },
                &out)) {
-    reason = QStringLiteral("The update's code signature is invalid: %1")
+    reason = QStringLiteral("The update is not signed with farman's Developer ID: %1")
                .arg(out.trimmed());
   } else {
-    const QString team = codeSignTeamId(app);
-    if (team != expectedTeam) {
-      reason = QStringLiteral("The update is signed by a different developer "
-                              "(Team ID %1, expected %2)")
-                 .arg(team.isEmpty() ? QStringLiteral("none") : team, expectedTeam);
+    // 正規に署名された古い版 (直した脆弱性を含む) への差し戻しを防ぐため、
+    // 中身の版がリリースの版と同じで、今の版より新しいことも確かめる。
+    QString ver;
+    runTool(QStringLiteral("/usr/libexec/PlistBuddy"),
+            { QStringLiteral("-c"), QStringLiteral("Print :CFBundleShortVersionString"),
+              QDir(app).filePath(QStringLiteral("Contents/Info.plist")) },
+            &ver, 10000);
+    ver = ver.trimmed();
+    const QString current = QCoreApplication::applicationVersion();
+    if (ver.isEmpty() || UpdateChecker::compareVersions(ver, expectedVersion) != 0) {
+      reason = QStringLiteral("The update's version (%1) does not match the release (%2)")
+                 .arg(ver.isEmpty() ? QStringLiteral("unknown") : ver, expectedVersion);
+    } else if (!current.isEmpty() && UpdateChecker::compareVersions(ver, current) <= 0) {
+      reason = QStringLiteral("The update (%1) is not newer than this farman (%2)")
+                 .arg(ver, current);
     }
   }
 
@@ -174,6 +198,7 @@ void UpdateDownloader::start(const ReleaseInfo& release) {
   }
   m_asset = {};
   m_sha256Asset = {};
+  m_releaseVersion = release.version;
   for (const ReleaseAsset& a : release.assets) {
     if (a.name.endsWith(pattern, Qt::CaseInsensitive)) {
       m_asset = a;
@@ -354,7 +379,7 @@ void UpdateDownloader::onAssetFinished() {
   const QString currentApp = runningAppBundlePath();
   const QString sigError = verifyMacDmgSignature(
     m_savePath, updateCacheDir(),
-    currentApp.isEmpty() ? QString() : codeSignTeamId(currentApp));
+    currentApp.isEmpty() ? QString() : codeSignTeamId(currentApp), m_releaseVersion);
   if (!sigError.isEmpty()) {
     Logger::instance().error(QStringLiteral("Update signature check failed: %1")
                                .arg(sigError));
@@ -404,6 +429,7 @@ set -e
 # 壊せるため)。
 DMG="$1"
 EXPECTED_TEAM="$2"
+EXPECTED_VERSION="$3"
 # 自分自身 (farman プロセス) が終了するのを待ってからインストール開始。
 # Mac は実行中の .app を上書きすると pid 不整合になるため。
 sleep 2
@@ -416,10 +442,15 @@ trap cleanup EXIT
 /usr/bin/hdiutil attach -nobrowse -noautoopen -readonly -mountpoint "$MOUNT" "$DMG" >/dev/null
 APP_SRC="$MOUNT/farman.app"
 # farman 側でも確認済みだが、差し替えの直前にもう一度署名を確かめる。
-/usr/bin/codesign --verify --deep --strict "$APP_SRC"
-TEAM=$(/usr/bin/codesign -dv "$APP_SRC" 2>&1 | /usr/bin/sed -n 's/^TeamIdentifier=//p')
-if [ -z "$EXPECTED_TEAM" ] || [ "$TEAM" != "$EXPECTED_TEAM" ]; then
-  echo "signature team mismatch: $TEAM (expected $EXPECTED_TEAM)"; exit 1
+# Apple 発行の Developer ID Application 証明書で、Team ID が一致するものだけ通す。
+case "$EXPECTED_TEAM" in
+  [A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9]) ;;
+  *) echo "invalid expected team: $EXPECTED_TEAM"; exit 1 ;;
+esac
+/usr/bin/codesign --verify --deep --strict -R "=anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] exists and certificate leaf[field.1.2.840.113635.100.6.1.13] exists and certificate leaf[subject.OU] = \"$EXPECTED_TEAM\"" "$APP_SRC"
+VER=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP_SRC/Contents/Info.plist")
+if [ -z "$EXPECTED_VERSION" ] || [ "$VER" != "$EXPECTED_VERSION" ]; then
+  echo "version mismatch: $VER (expected $EXPECTED_VERSION)"; exit 1
 fi
 APP_DST_SYSTEM="/Applications/farman.app"
 APP_DST_USER="$HOME/Applications/farman.app"
@@ -458,7 +489,7 @@ mv "$NEW" "$DST"
   const QString expectedTeam =
     currentApp.isEmpty() ? QString() : codeSignTeamId(currentApp);
   if (!QProcess::startDetached(QStringLiteral("/bin/bash"),
-                                { scriptPath, dmgPath, expectedTeam })) {
+                                { scriptPath, dmgPath, expectedTeam, m_releaseVersion })) {
     m_state = State::Idle;
     emit finished(false, QStringLiteral("Failed to launch install script"));
     return;

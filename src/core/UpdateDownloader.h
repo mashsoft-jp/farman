@@ -71,6 +71,7 @@ private:
   void runInstall();
 
   ReleaseAsset m_asset;          // 選択された本体アセット
+  QString      m_releaseVersion; // リリースの版 ("1.2.0")。macOS で中身と照合する
   ReleaseAsset m_sha256Asset;    // 対応する .sha256 (任意)
   QString      m_expectedSha256; // .sha256 ファイルから読みとった hex 文字列
 
