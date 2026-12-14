@@ -258,7 +258,7 @@ jobs:
             -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }} \
             -DFARMAN_VERSION_SUFFIX="${FARMAN_VERSION_SUFFIX}" \
             -DFARMAN_BUILD_NUMBER="${{ github.run_number }}" \
-            -DFARMAN_REQUIRED_LIBARCHIVE_VERSION=${{ env.LIBARCHIVE_VERSION }}
+            -DFARMAN_REQUIRED_LIBARCHIVE_VERSION="${{ env.LIBARCHIVE_VERSION }}"
 
       - name: Configure (Windows)
         if: runner.os == 'Windows'
@@ -274,7 +274,7 @@ jobs:
             -DCMAKE_PREFIX_PATH="$env:VCPKG_ROOT/installed/x64-windows-heif" `
             -DFARMAN_VERSION_SUFFIX="$env:FARMAN_VERSION_SUFFIX" `
             -DFARMAN_BUILD_NUMBER="${{ github.run_number }}" `
-            -DFARMAN_REQUIRED_LIBARCHIVE_VERSION=${{ env.LIBARCHIVE_VERSION }}
+            -DFARMAN_REQUIRED_LIBARCHIVE_VERSION="${{ env.LIBARCHIVE_VERSION }}"
 
       - name: Build (Linux)
         if: runner.os == 'Linux'
