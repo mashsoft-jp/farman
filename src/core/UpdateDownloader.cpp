@@ -423,19 +423,22 @@ void UpdateDownloader::runInstall() {
   // シェルスクリプトを worktree 外に書き出して bash で実行する形に。
   const QString dmgPath = m_savePath;
   // スクリプト中に `)"` が出てくるので raw string の区切りに BASH を付ける。
+  // 注意: MSVC はこの #if が偽のとき raw string を認識せず、行頭 `#` の行を
+  // ディレクティブとして読む。`# ` 直後の語に全角の句読点 (、。) を続けると
+  // C3872 で Windows ビルドが落ちるので、語の後は半角スペースか記号で区切る。
   const QString script = QStringLiteral(R"BASH(#!/bin/bash
 set -e
 # パスと期待する Team ID は引数で受け取る (スクリプト本文に埋め込むとクォートを
-# 壊せるため)。
+# 壊せるため)
 DMG="$1"
 EXPECTED_TEAM="$2"
 EXPECTED_VERSION="$3"
 # 自分自身 (farman プロセス) が終了するのを待ってからインストール開始。
 # Mac は実行中の .app を上書きすると pid 不整合になるため。
 sleep 2
-# 専用の空ディレクトリにマウントする。`hdiutil attach` の出力からマウント先を
-# 拾う方式は、同名ボリュームが既にあると "/Volumes/farman 1" の空白で切れて、
-# 別の DMG の farman.app をコピーしてしまう。
+# 専用の空ディレクトリにマウントする (`hdiutil attach` の出力からマウント先を
+# 拾う方式だと 同名ボリュームが既にあるとき "/Volumes/farman 1" の空白で切れて
+# 別の DMG の farman.app をコピーしてしまう)
 MOUNT=$(/usr/bin/mktemp -d "${TMPDIR:-/tmp}/farman-update.XXXXXX")
 cleanup() { /usr/bin/hdiutil detach "$MOUNT" -quiet >/dev/null 2>&1 || true; rmdir "$MOUNT" 2>/dev/null || true; }
 trap cleanup EXIT
