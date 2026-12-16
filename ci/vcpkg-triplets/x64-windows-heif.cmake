@@ -12,7 +12,7 @@
 # 直接使い、起動時にプラグインを探索しないので初期化が通る。HEVC デコードは
 # 引き続き libde265 で行える。
 #
-# このトリプレットは libheif (と libheif[core] の依存 libde265) のみに使う。
+# このトリプレットは libheif (と libheif[libde265] で入る libde265) のみに使う。
 # ENABLE_PLUGIN_LOADING は libde265 など他ポートには無いオプションなので、
 # それらでは未使用変数として無視される (実害なし)。
 set(VCPKG_TARGET_ARCHITECTURE x64)

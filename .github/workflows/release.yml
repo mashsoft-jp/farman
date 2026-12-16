@@ -209,9 +209,12 @@ jobs:
           VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}\vcpkg-binary-cache
         run: |
           New-Item -ItemType Directory -Force -Path $env:VCPKG_DEFAULT_BINARY_CACHE | Out-Null
-          # libheif は libde265 (HEVC デコーダ) をコア依存として常に含む。
-          # farman は HEIC を「読む」だけなのでエンコーダ (x265) は不要なので
-          # [core] でデフォルトフィーチャー (x265) を無効化する。
+          # vcpkg の libheif ポートでは libde265 (HEVC デコーダ) はコア依存では
+          # なく既定フィーチャー (既定は hevc = x265 エンコーダ + libde265)。
+          # farman は HEIC を「読む」だけなので [core] で既定フィーチャーを外し
+          # (x265 は GPL でもあるので入れない)、復号に要る libde265 だけを
+          # 明示する。[core] だけだと HEVC デコーダが無く、Windows で HEIC が
+          # 一切表示できなかった。
           #
           # libheif は動的リンク (LGPL 準拠) のまま、プラグインローディングを
           # 無効化したカスタムトリプレット x64-windows-heif でビルドする。動的
@@ -219,7 +222,7 @@ jobs:
           # GetLastError=1114 (ERROR_DLL_INIT_FAILED) → farman.exe が 0xc0000142
           # で起動できなかったため (詳細は ci/vcpkg-triplets/x64-windows-heif.cmake)。
           vcpkg install libarchive:x64-windows uchardet:x64-windows `
-            "libheif[core]:x64-windows-heif" `
+            "libheif[core,libde265]:x64-windows-heif" `
             --overlay-triplets="$((Get-Location).Path)/ci/vcpkg-triplets" `
             --overlay-ports="$((Get-Location).Path)/ci/vcpkg-ports"
           "VCPKG_ROOT=$env:VCPKG_INSTALLATION_ROOT" `
@@ -468,6 +471,15 @@ jobs:
           # heif.dll / libde265.dll をそこからコピーする。
           Copy-Item "$env:VCPKG_ROOT/installed/x64-windows-heif/bin/*.dll" `
             -Destination build/Release/
+          # libde265.dll が無いと heif.dll は起動できても HEVC を復号できず、
+          # HEIC の表示だけが失敗する (v1.2.0 まで気付かず出荷していた)。
+          # 同梱漏れはここでビルドを落として検出する。
+          foreach ($dll in @('heif.dll','libde265.dll')) {
+            if (-not (Test-Path "build/Release/$dll")) {
+              Write-Error "$dll is missing from build/Release (HEIC decoding needs it)"
+              exit 1
+            }
+          }
 
           # 1b. Visual C++ Runtime (MSVCP140 / VCRUNTIME140 / VCRUNTIME140_1) を
           # 直接バンドル。windeployqt は VC Runtime DLL をコピーしないので、
