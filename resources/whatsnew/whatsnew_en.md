@@ -57,6 +57,8 @@ folder name, and so on could delete or overwrite unintended files or run command
 
 ### Other
 
+- HEIC / HEIF images can now be viewed on Windows. Previously the HEVC decoder was
+  not bundled, and opening one showed an error.
 - The bundled libarchive is updated to 3.8.11 (all OSes).
 - Creating an archive no longer includes special files such as FIFOs. If creating an
   archive fails, the partly written archive is not left behind.
