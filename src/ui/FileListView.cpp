@@ -1,5 +1,7 @@
 #include "FileListView.h"
 
+#include "DragPixmap.h"
+
 #include <QApplication>
 #include <QDrag>
 #include <QDragEnterEvent>
@@ -43,6 +45,13 @@ void FileListView::startExternalDrag() {
   mime->setUrls(urls);
   auto* drag = new QDrag(this);
   drag->setMimeData(mime);
+  // 画像を渡さないと macOS ではフルパスの文字列が表示されるため、
+  // アイコン + ファイル名の画像を指定する。
+  const QPixmap pixmap = makeFileDragPixmap(urls, this);
+  if (!pixmap.isNull()) {
+    drag->setPixmap(pixmap);
+    drag->setHotSpot(QPoint(14, 14));  // カーソルが先頭アイコンの上に来る位置
+  }
   // CopyAction を既定アクションにする (受け側アプリの判断は受け側に任せる)
   drag->exec(Qt::CopyAction | Qt::MoveAction, Qt::CopyAction);
 }
