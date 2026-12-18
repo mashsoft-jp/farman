@@ -1,4 +1,4 @@
-# What's New in farman 1.3.0
+# What's New in farman 1.2.1
 
 This release focuses on security hardening. It fixes problems where a crafted archive,
 folder name, and so on could delete or overwrite unintended files or run commands.
