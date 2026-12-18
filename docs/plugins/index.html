@@ -117,13 +117,15 @@
              <a class="btn btn-ghost btn-sm" href="https://github.com/mashsoft-jp/farman-plugin-3d" rel="noopener">リポジトリ</a></p>
 
           <div class="plugin-updates whatsnew">
-            <h4>最新版の更新内容 <span class="wn-date">1.1.0 · 2026-10-20</span></h4>
+            <h4>最新版の更新内容 <span class="wn-date">1.1.1 · 2026-12-18</span></h4>
 
-            <h5>アニメーションのクリップを切り替えられるように</h5>
+            <h5>セキュリティ修正</h5>
+            <p>細工したモデルファイルを開いたときに、メモリの範囲外への書き込みや、意図しない外部への接続が起こりうる問題を修正しました。</p>
             <ul>
-              <li>アニメーションが複数入っているファイル（glTF / FBX）で、再生するクリップを選べるようになりました。ツールバーの選択ボックス、または <code>[</code> / <code>]</code> キーで切り替えます。クリップが 1 つ以下のファイルでは、選択ボックスは出ません。</li>
-              <li>左上のモデル情報のアニメ時間も、選んだクリップの長さになります。</li>
-              <li>操作説明（<code>H</code>）に、クリップが複数あるときだけ「[ / ] : クリップ切替」を表示します。</li>
+              <li>モデル内の頂点・面の番号を検査し、範囲外のものは使わないようにしました。</li>
+              <li>テクスチャや、OBJ の .mtl・glTF の外部ファイルは、モデルのフォルダ内にあるものだけを読み込みます。絶対パスやネットワークパス (UNC) を指していても、その場所には接続しません。</li>
+              <li>1 GiB を超えるファイルや、大きさが異常な埋め込みテクスチャは読み込みません。</li>
+              <li>内部で使っている Assimp を 6.0.6 に更新し、対応形式 (FBX / OBJ / glTF / glb / Blender) 以外の読み込み処理を組み込まないようにしました。</li>
             </ul>
             <p class="doc-note">これまでの版の更新内容は、<a href="https://github.com/mashsoft-jp/farman-plugin-3d/releases" rel="noopener">リリース一覧</a>に日本語・英語で掲載しています。</p>
           </div>
@@ -141,11 +143,16 @@
              <a class="btn btn-ghost btn-sm" href="https://github.com/mashsoft-jp/farman-plugin-lzh" rel="noopener">リポジトリ</a></p>
 
           <div class="plugin-updates whatsnew">
-            <h4>最新版の更新内容 <span class="wn-date">1.0.0 · 2026-07-22</span></h4>
+            <h4>最新版の更新内容 <span class="wn-date">1.0.1 · 2026-12-18</span></h4>
+
+            <h5>セキュリティ修正</h5>
             <ul>
-              <li>最初の公開版です。<code>.lzh</code> / <code>.lha</code> アーカイブのブラウジング・展開 (読み取り専用) と、Shift-JIS のファイル名に対応しています。</li>
+              <li>展開先に同じ名前のシンボリックリンクやハードリンクがあっても、リンクの先のファイルを書き換えないようにしました。既存の名前を消してから新しく作成します。</li>
+              <li>エントリ数の上限 (10 万) を設け、展開ではアーカイブに記録された元のサイズを超えて書き出さないようにしました。</li>
+              <li>LZH に不要な圧縮フィルタを読み込まないようにしました。</li>
+              <li>ビルドに使う libarchive を 3.8.11 に固定しました (実行時は farman に同梱の libarchive を使います)。</li>
             </ul>
-            <p class="doc-note">更新内容は<a href="https://github.com/mashsoft-jp/farman-plugin-lzh/releases" rel="noopener">リリース一覧</a>にも掲載しています。</p>
+            <p class="doc-note">これまでの版の更新内容は、<a href="https://github.com/mashsoft-jp/farman-plugin-lzh/releases" rel="noopener">リリース一覧</a>に日本語・英語で掲載しています。</p>
           </div>
         </article>
       </div>
