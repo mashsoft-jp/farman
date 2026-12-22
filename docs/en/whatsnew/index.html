@@ -98,6 +98,15 @@
           <li>The bundled libarchive is updated to 3.8.11 (all OSes).</li>
           <li>Creating an archive no longer includes special files such as FIFOs. If creating an archive fails, the partly written archive is not left behind.</li>
         </ul>
+
+        <h3>Details of the fixed vulnerabilities</h3>
+        <ul>
+          <li><a href="https://github.com/mashsoft-jp/farman/security/advisories/GHSA-7fxv-2grc-qg79" rel="noopener">Permanent delete, copy and move follow symbolic links and junctions</a> (High)</li>
+          <li><a href="https://github.com/mashsoft-jp/farman/security/advisories/GHSA-pgh3-hwwm-q553" rel="noopener">Archive extraction allows hard links outside the destination and silent overwrites</a> (Medium)</li>
+          <li><a href="https://github.com/mashsoft-jp/farman/security/advisories/GHSA-5qmj-m4xr-f4v5" rel="noopener">Command injection through folder names when opening the terminal on Windows</a> (High)</li>
+          <li><a href="https://github.com/mashsoft-jp/farman/security/advisories/GHSA-7x88-5qjf-c2rm" rel="noopener">Plugins outside the application folder are loaded without permission</a> (Medium)</li>
+          <li><a href="https://github.com/mashsoft-jp/farman/security/advisories/GHSA-4vwg-q3r3-rpg3" rel="noopener">Extracted files do not inherit quarantine or Mark of the Web</a> (Medium)</li>
+        </ul>
       </div>
     </section>
 

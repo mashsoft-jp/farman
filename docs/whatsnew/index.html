@@ -98,6 +98,15 @@
           <li>配布物に同梱する libarchive を 3.8.11 に更新しました (全 OS)。</li>
           <li>アーカイブ作成で、FIFO などの特殊ファイルを入れないようにしました。作成に失敗したときは、途中まで書いたアーカイブを残しません。</li>
         </ul>
+
+        <h3>修正した脆弱性の詳細</h3>
+        <ul>
+          <li><a href="https://github.com/mashsoft-jp/farman/security/advisories/GHSA-7fxv-2grc-qg79" rel="noopener">完全削除・コピー・移動がリンク先の中身まで処理する</a> (High)</li>
+          <li><a href="https://github.com/mashsoft-jp/farman/security/advisories/GHSA-pgh3-hwwm-q553" rel="noopener">アーカイブ展開で展開先の外へのハードリンク作成と確認なしの上書きが起きる</a> (Medium)</li>
+          <li><a href="https://github.com/mashsoft-jp/farman/security/advisories/GHSA-5qmj-m4xr-f4v5" rel="noopener">Windows でターミナルを開くときにフォルダ名がコマンドとして実行される</a> (High)</li>
+          <li><a href="https://github.com/mashsoft-jp/farman/security/advisories/GHSA-7x88-5qjf-c2rm" rel="noopener">アプリのフォルダの外にあるプラグインを許可なしで読み込む</a> (Medium)</li>
+          <li><a href="https://github.com/mashsoft-jp/farman/security/advisories/GHSA-4vwg-q3r3-rpg3" rel="noopener">展開したファイルにダウンロード由来の印が引き継がれない</a> (Medium)</li>
+        </ul>
       </div>
     </section>
 
