@@ -22,7 +22,7 @@ farman 本体の IID と一致しない場合、ロード時に `qobject_cast` �
 
 | インターフェース | 現在の IID |
 |------------------|-----------|
-| `IViewerPlugin`  | `com.farman.IViewerPlugin/4.0` |
+| `IViewerPlugin`  | `com.farman.IViewerPlugin/5.0` |
 | `IArchivePlugin` | `com.farman.IArchivePlugin/1.0` |
 
 - ABI 互換が壊れる変更 (仮想関数の追加・削除・並び替え等) をしたら **IID のメジャー番号を
