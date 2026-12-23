@@ -135,6 +135,7 @@ QList<QPair<QKeySequence, QString>> defaultBindingList() {
     // 任意ビュアー選択ポップアップ。Enter / Return の両方をバインド。
     { QKeySequence(Qt::CTRL | Qt::Key_Return),  "view.choose"  },
     { QKeySequence(Qt::CTRL | Qt::Key_Enter),   "view.choose"  },
+    { QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_V), "view.slideshow" },
     { QKeySequence(Qt::CTRL | Qt::Key_L),       "view.toggle_log" },
     // 即時フィルタ。vim / less / Total Commander 系ツールの慣習に揃えて
     // bare `/` をデフォルトに採用。"?" (Shift+/) は help.shortcuts に既に

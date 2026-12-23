@@ -422,6 +422,10 @@ void MediaView::setupUi() {
         showMessage(tr("Cannot play this file.\n"
                        "The format or codec is not supported on this platform."));
         notifyLoadResult(false);
+        notifyPlaybackFailed();
+        break;
+      case QMediaPlayer::EndOfMedia:
+        emit playbackFinished();
         break;
       default:
         break;
@@ -431,6 +435,7 @@ void MediaView::setupUi() {
           [this](QMediaPlayer::Error, const QString& errorString) {
     showMessage(tr("Failed to load media:\n%1").arg(errorString));
     notifyLoadResult(false);
+    notifyPlaybackFailed();
   });
 
   applyVolume();
@@ -442,6 +447,7 @@ void MediaView::setupUi() {
 void MediaView::openFile(const QString& filePath) {
   m_filePath     = filePath;
   m_loadNotified = false;
+  m_playbackFailed = false;
   m_nativeVideoSize = QSize();  // 別ファイルでは解像度を取り直す
   updateMetadataCard();
   m_player->setSource(QUrl::fromLocalFile(filePath));
@@ -848,6 +854,34 @@ void MediaView::notifyLoadResult(bool ok) {
   if (m_loadNotified) return;
   m_loadNotified = true;
   emit loadFinished(ok);
+}
+
+void MediaView::notifyPlaybackFailed() {
+  if (m_playbackFailed) return;
+  m_playbackFailed = true;
+  emit playbackFailed();
+}
+
+bool MediaView::setSlideshowMode(bool on) {
+  if (!on) return false;
+  if (m_playbackFailed) {
+    // 呼び出し側がシグナルにつなぐ前に失敗していた。改めて知らせる。
+    QMetaObject::invokeMethod(this, &MediaView::playbackFailed, Qt::QueuedConnection);
+    return true;
+  }
+  m_loopButton->setChecked(false);
+  if (m_player->playbackState() != QMediaPlayer::PlayingState) {
+    m_player->play();
+  }
+  return true;
+}
+
+void MediaView::setSlideshowPaused(bool paused) {
+  if (paused) {
+    if (m_player->playbackState() == QMediaPlayer::PlayingState) m_player->pause();
+  } else if (m_player->playbackState() == QMediaPlayer::PausedState) {
+    m_player->play();
+  }
 }
 
 void MediaView::showMessage(const QString& text) {

@@ -329,6 +329,19 @@ public:
   ViewerMode viewerMode()               const;
   void       setViewerMode(ViewerMode mode);
 
+  // スライドショーの開始ダイアログの初期値。
+  static constexpr int kSlideshowMinSeconds = 1;
+  static constexpr int kSlideshowMaxSeconds = 3600;
+  static constexpr int kSlideshowMaxDepth   = 99;
+  int  slideshowSeconds() const;         // 1 ファイルの表示時間 (秒)
+  void setSlideshowSeconds(int seconds);
+  bool slideshowRecurse() const;         // サブディレクトリも含める
+  void setSlideshowRecurse(bool on);
+  int  slideshowDepth()   const;         // 含める深さ (0 = 無制限)
+  void setSlideshowDepth(int depth);
+  bool slideshowLoop()    const;         // 最後まで行ったら先頭へ戻る
+  void setSlideshowLoop(bool on);
+
   // ペインの表示モード (List / Thumbnail)。Left/Right で独立に保持。
   // 起動時に各ペインへ復元され、Ctrl+G コマンドや View メニューから切替えると
   // 即座に保存される。デフォルトは List。
@@ -804,6 +817,10 @@ private:
   QMap<QString, QStringList> m_viewerFilePatterns;
   // ビュアー表示モード。デフォルトは Inline (ビュアーパネルでの表示)。
   ViewerMode       m_viewerMode      = ViewerMode::Inline;
+  int              m_slideshowSeconds = 10;
+  bool             m_slideshowRecurse = false;
+  int              m_slideshowDepth   = 0;
+  bool             m_slideshowLoop    = false;
   // ペインごとの表示モード (List / Thumbnail)。
   ListViewMode     m_paneViewMode[static_cast<int>(PaneType::Count)] = {
     ListViewMode::List, ListViewMode::List

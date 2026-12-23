@@ -13,6 +13,7 @@ class QComboBox;
 class QLabel;
 class QLineEdit;
 class QPushButton;
+class QSpinBox;
 class QTableWidget;
 class QToolButton;
 
@@ -88,6 +89,11 @@ private:
 
   // ビュアーの表示モード (Inline / External)。
   QComboBox*    m_viewerModeCombo = nullptr;
+  // スライドショーの開始ダイアログの初期値。
+  QSpinBox*     m_slideshowSecondsSpin  = nullptr;
+  QCheckBox*    m_slideshowRecurseCheck = nullptr;
+  QSpinBox*     m_slideshowDepthSpin    = nullptr;
+  QCheckBox*    m_slideshowLoopCheck    = nullptr;
   // 一覧の全行をまとめて有効 / 無効にする三状態チェック。
   QCheckBox*    m_allCheck    = nullptr;
   QTableWidget* m_pluginTable = nullptr;

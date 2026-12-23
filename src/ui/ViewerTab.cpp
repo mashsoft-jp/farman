@@ -22,6 +22,7 @@
 #include <QRegularExpression>
 #include <QSet>
 #include <QSignalBlocker>
+#include <QSpinBox>
 #include <QStyle>
 #include <QTableWidget>
 #include <QTableWidgetItem>
@@ -59,6 +60,32 @@ void ViewerTab::setupUi() {
     "side by side, can be moved to another display)."));
   viewerForm->addRow(tr("Display mode:"), m_viewerModeCombo);
   mainLayout->addWidget(viewerGroup);
+
+  // ─── スライドショー (開始ダイアログの初期値) ───
+  auto* slideshowGroup = new QGroupBox(tr("Slideshow Defaults"), this);
+  auto* slideshowRow = new QHBoxLayout(slideshowGroup);
+  m_slideshowSecondsSpin = new QSpinBox(slideshowGroup);
+  m_slideshowSecondsSpin->setRange(Settings::kSlideshowMinSeconds,
+                                   Settings::kSlideshowMaxSeconds);
+  m_slideshowSecondsSpin->setSuffix(tr(" sec"));
+  m_slideshowRecurseCheck = new QCheckBox(tr("Include subdirectories"), slideshowGroup);
+  m_slideshowDepthSpin = new QSpinBox(slideshowGroup);
+  m_slideshowDepthSpin->setRange(0, Settings::kSlideshowMaxDepth);
+  m_slideshowDepthSpin->setSpecialValueText(tr("Unlimited"));
+  m_slideshowLoopCheck = new QCheckBox(tr("Repeat from the beginning"), slideshowGroup);
+  slideshowGroup->setToolTip(tr("Initial values of the dialog shown when a slideshow starts."));
+  slideshowRow->addWidget(new QLabel(tr("Display time:"), slideshowGroup));
+  slideshowRow->addWidget(m_slideshowSecondsSpin);
+  slideshowRow->addSpacing(16);
+  slideshowRow->addWidget(m_slideshowRecurseCheck);
+  slideshowRow->addWidget(new QLabel(tr("Depth:"), slideshowGroup));
+  slideshowRow->addWidget(m_slideshowDepthSpin);
+  slideshowRow->addSpacing(16);
+  slideshowRow->addWidget(m_slideshowLoopCheck);
+  slideshowRow->addStretch(1);
+  connect(m_slideshowRecurseCheck, &QCheckBox::toggled,
+          m_slideshowDepthSpin, &QWidget::setEnabled);
+  mainLayout->addWidget(slideshowGroup);
 
   // ─── プラグイン一覧 (旧 Help → Plugins... ダイアログ) ───
   auto* listGroup = new QGroupBox(tr("Installed Plugins"), this);
@@ -205,6 +232,13 @@ void ViewerTab::loadSettings() {
       break;
     }
   }
+
+  const auto& settings = Settings::instance();
+  m_slideshowSecondsSpin->setValue(settings.slideshowSeconds());
+  m_slideshowRecurseCheck->setChecked(settings.slideshowRecurse());
+  m_slideshowDepthSpin->setValue(settings.slideshowDepth());
+  m_slideshowDepthSpin->setEnabled(settings.slideshowRecurse());
+  m_slideshowLoopCheck->setChecked(settings.slideshowLoop());
 
   m_pluginRecords = ViewerDispatcher::instance().pluginRecords();
   // 優先度 (0 が最優先) の昇順に並べる。外部 (0〜9999) → PDF/CSV/Markdown
@@ -729,6 +763,11 @@ void ViewerTab::save() {
   // Viewer display mode (Inline / External)
   settings.setViewerMode(
     static_cast<ViewerMode>(m_viewerModeCombo->currentData().toInt()));
+
+  settings.setSlideshowSeconds(m_slideshowSecondsSpin->value());
+  settings.setSlideshowRecurse(m_slideshowRecurseCheck->isChecked());
+  settings.setSlideshowDepth(m_slideshowDepthSpin->value());
+  settings.setSlideshowLoop(m_slideshowLoopCheck->isChecked());
 
   // プラグインの有効 / 無効 (次回起動から有効)。編集は一覧のチェックと詳細
   // ダイアログで行い、ここでは一覧に出ているプラグインの分だけ書き換える。

@@ -30,6 +30,7 @@
 #include <QLabel>
 #include <QLocale>
 #include <QMovie>
+#include <QTimer>
 #include <QPainter>
 #include <QPaintEvent>
 #include <QResizeEvent>
@@ -262,7 +263,14 @@ ImageView::ImageView(QWidget* parent)
   applyDisplayState();
 
   connect(&Settings::instance(), &Settings::settingsChanged, this, [this] {
+    // スライドショー中は、設定の変更で再生や表示サイズを元に戻さない。
+    const bool fit       = m_fitToWindow;
+    const bool animation = m_animation;
     syncFromSettings();
+    if (m_slideshow) {
+      setFitToWindow(fit);
+      if (m_animButton->isEnabled()) m_animButton->setChecked(animation);
+    }
     applyDisplayState();
     if (m_display) m_display->update();
   });
@@ -692,6 +700,9 @@ void ImageView::applyPreparedLoad(const PreparedLoad& r) {
       m_movie = movie;
       m_display->setMovie(movie);
       connect(movie, &QMovie::frameChanged, this, &ImageView::updateFrameControls);
+      m_lastFrame = 0;
+      connect(movie, &QMovie::frameChanged, this, &ImageView::onMovieFrameChanged);
+      connect(movie, &QMovie::finished, this, &ImageView::onMovieFinished);
       // 初期 1 フレーム描画
       movie->jumpToFrame(0);
       // QMovie 経由のアニメ画像でも自然サイズが取れる場合がある。
@@ -747,6 +758,61 @@ void ImageView::applyPreparedLoad(const PreparedLoad& r) {
   refreshImageInfoPanel();
 
   applyDisplayState();
+}
+
+void ImageView::setFitToWindow(bool on) {
+  m_fitToWindow = on;
+  {
+    QSignalBlocker b(m_fitButton);
+    m_fitButton->setChecked(on);
+  }
+  updateZoomEnabled();
+}
+
+bool ImageView::setSlideshowMode(bool on) {
+  if (on && !m_slideshow) {
+    setFitToWindow(true);
+    applyDisplayState();
+  }
+  m_slideshow = on;
+  const bool playable = m_movie && m_animButton && m_animButton->isEnabled();
+  if (!on || !playable) return false;
+  m_animButton->setChecked(true);
+  applyDisplayState();
+  return true;
+}
+
+void ImageView::setSlideshowPaused(bool paused) {
+  if (m_movie && m_animButton && m_animButton->isEnabled()) {
+    m_animButton->setChecked(!paused);
+  }
+}
+
+void ImageView::onMovieFrameChanged(int frame) {
+  if (sender() != m_movie) return;
+  // コマ番号が戻ったら 1 周した。全体のコマ数は形式によって分からないので使わない。
+  // コマ送りの操作 (停止中) で戻ったときは数えない。
+  const bool wrapped = frame < m_lastFrame;
+  m_lastFrame = frame;
+  if (m_slideshow && wrapped && m_movie->state() == QMovie::Running) {
+    emit playbackLoopFinished();
+  }
+}
+
+void ImageView::onMovieFinished() {
+  if (sender() != m_movie || !m_slideshow) return;
+  // 繰り返さないアニメ。表示間隔が過ぎるまでは、こちらで繰り返す。
+  emit playbackLoopFinished();
+  // 1 コマしか無かったときに空回りしないよう、少し待ってから再開する。
+  const int delayMs = (m_lastFrame > 0) ? 0 : 200;
+  m_lastFrame = 0;
+  QMovie* movie = m_movie;
+  QTimer::singleShot(delayMs, movie, [this, movie]() {
+    if (m_slideshow && m_animation && movie == m_movie
+        && movie->state() == QMovie::NotRunning) {
+      movie->start();
+    }
+  });
 }
 
 int ImageView::effectiveZoomPercent() const {

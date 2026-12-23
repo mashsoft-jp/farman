@@ -50,6 +50,7 @@ QList<GroupSpec> groupTemplate() {
       QCoreApplication::translate("CommandLayout", "Viewers, view & panes"),
       { QStringLiteral("view"), QStringLiteral("pane") },
       { QStringLiteral("view.file"), QStringLiteral("view.choose"),
+        QStringLiteral("view.slideshow"),
         QStringLiteral("pane.sort_filter"), QStringLiteral("view.quick_filter"),
         QStringLiteral("pane.toggle_single"), QStringLiteral("view.toggle_log"),
         QStringLiteral("pane.sync_browse_toggle"),

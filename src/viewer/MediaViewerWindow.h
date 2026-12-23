@@ -22,9 +22,16 @@ public:
   // せずメタオブジェクト経由 (invokeMethod) で呼ぶため Q_INVOKABLE が必須。
   Q_INVOKABLE QString statusInfo() const;
 
+  // 本体のスライドショーが名前で呼び出す (ImageView の同名関数を参照)。
+  Q_INVOKABLE bool setSlideshowMode(bool on);
+  Q_INVOKABLE void setSlideshowPaused(bool paused);
+
 signals:
   // 要約が更新されたとき (メタデータ / 長さの確定時)。MediaView から転送する。
   void statusInfoChanged(const QString& info);
+  // スライドショー用。MediaView から転送する。
+  void playbackFinished();
+  void playbackFailed();
 
 protected:
   // Esc / Enter でウィンドウを閉じる (トップレベル時のみ)。

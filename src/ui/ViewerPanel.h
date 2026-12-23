@@ -75,6 +75,17 @@ public:
   // ビューアをクリア
   void clear();
 
+  // ON の間は、次のファイルの準備ができるまで今の表示を残し、読み込み中の
+  // 画面を出さずに切り替える (スライドショー用)。読み込みに失敗したときも
+  // 今の表示のまま残る。
+  void setSeamlessSwitching(bool on) { m_seamless = on; }
+
+  // 表示中のビュー本体。
+  QWidget* currentView() const;
+
+  // 進行中のロードを中断する (ロード中でなければ何もしない)。
+  void cancelCurrentLoad();
+
 protected:
   // ロード中表示のときに Esc を「キャンセル」として扱うため。
   void keyPressEvent(QKeyEvent* event) override;
@@ -108,6 +119,9 @@ private:
                       const QString& filePath,
                       const QString& displayPath);
   void clearPluginView();
+  // openFile の本体 (kind ごとの振り分け)。
+  bool openFileInternal(const QString& filePath, ViewerKind kind,
+                        const QString& pathForStatus);
   // 本体キーバインド設定の変更時に、開いている全ビュアーへ割り当てを再 push する
   // （一方向：本体→ビュアー）。組込み 6 ビュアーは常駐、プラグインビュアーは
   // 現在表示中のものだけが対象。
@@ -117,11 +131,6 @@ private:
   // ここで新しい cancelToken を発行し、Cancel ボタンにフォーカスを当てる
   // (Enter / Esc でキャンセルできる)。
   void showLoadingState(const QString& filePath);
-
-  // ロード中のキャンセルボタン / Esc で立ち上がる中断要求。token を true に
-  // セットし、prepareLoad が早期 return することで waitForFutureWithEventLoop
-  // が抜ける。
-  void cancelCurrentLoad();
 
   QStackedWidget* m_stack         = nullptr;
   TextView*       m_textView      = nullptr;
@@ -147,6 +156,7 @@ private:
   // セットすると、prepareLoad が早期 return する。
   std::shared_ptr<std::atomic<bool>> m_currentCancelToken;
 
+  bool    m_seamless = false;
   QString m_currentFilePath;
   QString m_currentViewerName;  // 現在表示中ビュアーのローカライズ名
 };

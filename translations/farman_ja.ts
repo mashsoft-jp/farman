@@ -6869,6 +6869,42 @@ Stop it and exit farman?</source>
         <source>Are you sure you want to exit farman?</source>
         <translation>farman を終了しますか?</translation>
     </message>
+    <message>
+        <source>Slideshow</source>
+        <translation>スライドショー</translation>
+    </message>
+    <message>
+        <source>Slideshow...</source>
+        <translation>スライドショー...</translation>
+    </message>
+    <message>
+        <source>A slideshow cannot be started inside an archive.
+Extract the files first.</source>
+        <translation>アーカイブの中ではスライドショーを開始できません。
+先に展開してください。</translation>
+    </message>
+    <message numerus="yes">
+        <source>Show the %n selected item(s) in order.</source>
+        <translation>
+            <numerusform>選択中の %n 件を順に表示します。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Show the files in this list, starting at the cursor.</source>
+        <translation>この一覧のファイルを、カーソル位置から順に表示します。</translation>
+    </message>
+    <message>
+        <source>There are no files that can be shown.</source>
+        <translation>表示できるファイルがありません。</translation>
+    </message>
+    <message>
+        <source>Listing files...</source>
+        <translation>ファイルを調べています...</translation>
+    </message>
+    <message>
+        <source>Show the selected files and directories one after another in the viewer. With nothing selected, shows the files in the list from the cursor.</source>
+        <translation>選択中のファイルとディレクトリを、ビュアーで順に表示します。選択が無ければ、一覧のファイルをカーソル位置から表示します。</translation>
+    </message>
 </context>
 <context>
     <name>Farman::MarkdownView</name>
@@ -10914,6 +10950,38 @@ External: ファイル毎に独立したウィンドウを開く (複数並べ�
         <source>Display mode:</source>
         <translation>表示モード:</translation>
     </message>
+    <message>
+        <source>Include subdirectories</source>
+        <translation>サブディレクトリも含める</translation>
+    </message>
+    <message>
+        <source>Unlimited</source>
+        <translation>無制限</translation>
+    </message>
+    <message>
+        <source>Repeat from the beginning</source>
+        <translation>最後まで表示したら先頭に戻る</translation>
+    </message>
+    <message>
+        <source>Display time:</source>
+        <translation>表示時間:</translation>
+    </message>
+    <message>
+        <source>Depth:</source>
+        <translation>深さ:</translation>
+    </message>
+    <message>
+        <source> sec</source>
+        <translation> 秒</translation>
+    </message>
+    <message>
+        <source>Slideshow Defaults</source>
+        <translation>スライドショーの初期値</translation>
+    </message>
+    <message>
+        <source>Initial values of the dialog shown when a slideshow starts.</source>
+        <translation>スライドショーの開始時に出るダイアログの初期値です。</translation>
+    </message>
 </context>
 <context>
     <name>Farman::ViewersTab</name>
@@ -12089,6 +12157,87 @@ External: ファイル毎に独立したウィンドウを開く (複数並べ�
         <location filename="../src/keybinding/ViewerCommands.cpp" line="244"/>
         <source>Media Viewer</source>
         <translation>メディアビュアー</translation>
+    </message>
+</context>
+<context>
+    <name>Farman::SlideshowDialog</name>
+    <message>
+        <source>Include subdirectories</source>
+        <translation>サブディレクトリも含める</translation>
+    </message>
+    <message>
+        <source>Unlimited</source>
+        <translation>無制限</translation>
+    </message>
+    <message>
+        <source>Repeat from the beginning</source>
+        <translation>最後まで表示したら先頭に戻る</translation>
+    </message>
+    <message>
+        <source>Display time:</source>
+        <translation>表示時間:</translation>
+    </message>
+    <message>
+        <source>Depth:</source>
+        <translation>深さ:</translation>
+    </message>
+    <message>
+        <source> sec</source>
+        <translation> 秒</translation>
+    </message>
+    <message>
+        <source>Slideshow</source>
+        <translation>スライドショー</translation>
+    </message>
+    <message>
+        <source>Start</source>
+        <translation>開始</translation>
+    </message>
+    <message>
+        <source>How long to show each file. Video and audio play to the end instead. Animated images repeat until this time has passed.</source>
+        <translation>1 つのファイルを表示する時間です。動画と音声は、この時間に関わらず最後まで再生します。アニメ画像は、この時間が過ぎるまで繰り返します。</translation>
+    </message>
+    <message>
+        <source>How many levels below the selected directory to include.</source>
+        <translation>選択したディレクトリの何段下まで含めるかを指定します。</translation>
+    </message>
+</context>
+<context>
+    <name>Farman::SlideshowView</name>
+    <message>
+        <source>Previous file (←)</source>
+        <translation>前のファイル (←)</translation>
+    </message>
+    <message>
+        <source>Next file (→)</source>
+        <translation>次のファイル (→)</translation>
+    </message>
+    <message>
+        <source>Stop the slideshow (Esc)</source>
+        <translation>スライドショーを停止 (Esc)</translation>
+    </message>
+    <message>
+        <source>Resume (Space)</source>
+        <translation>再開 (Space)</translation>
+    </message>
+    <message>
+        <source>Pause (Space)</source>
+        <translation>一時停止 (Space)</translation>
+    </message>
+    <message>
+        <source>Paused</source>
+        <translation>一時停止中</translation>
+    </message>
+</context>
+<context>
+    <name>Farman::SlideshowWindow</name>
+    <message>
+        <source>Slideshow</source>
+        <translation>スライドショー</translation>
+    </message>
+    <message>
+        <source>Slideshow - %1</source>
+        <translation>スライドショー - %1</translation>
     </message>
 </context>
 </TS>

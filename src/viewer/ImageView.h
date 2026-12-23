@@ -103,7 +103,18 @@ protected:
   // 再生/停止, +/-=ズーム)。MediaView と同じ作法で focus 内でのみ処理する。
   void keyPressEvent(QKeyEvent* event) override;
 
+  // ── スライドショー ──────────────────────────
+  // 本体のスライドショーが使う任意の約束 (PLUGIN_DEVELOPMENT.md「スライドショー
+  // への対応」)。どのビュアーも同じ名前で持ち、本体は名前で呼び出す。
+  // ファイルを開くたびに呼ばれ、内容の側が終わりを知らせるなら true を返す。
+  // アニメ画像は、設定に関わらず再生して 1 周ごとに playbackLoopFinished を出す。
+  // 画像は「ウィンドウに合わせる」で始める (設定そのものは変えない)。
+  Q_INVOKABLE bool setSlideshowMode(bool on);
+  Q_INVOKABLE void setSlideshowPaused(bool paused);
+
 signals:
+  // スライドショー中のアニメ画像が 1 周した (この後も繰り返す)。
+  void playbackLoopFinished();
   // ホスト (本体 / 別ウィンドウ / プレビュー) のステータスバーに一時的に出して
   // ほしい短い知らせ。いまは「画像をコピーした」の通知に使う。
   void transientMessage(const QString& message);
@@ -139,6 +150,10 @@ private:
   void setupUi();
   void syncFromSettings();
   void applyDisplayState();
+  void setFitToWindow(bool on);
+  // スライドショー用に、アニメ画像の 1 周を QMovie から検出する。
+  void onMovieFrameChanged(int frame);
+  void onMovieFinished();
   void updateZoomEnabled();
   // キー操作の実処理。処理したら true。keyPressEvent と eventFilter から呼ぶ。
   bool handleViewerKey(QKeyEvent* event);
@@ -211,6 +226,8 @@ private:
   QString             m_filePath;
   QPointer<QMovie>    m_movie;        // アニメ再生用 (m_display の親で破棄)
   bool                m_fileIsAnimated = false;
+  bool                m_slideshow      = false;
+  int                 m_lastFrame      = 0;      // 直前に表示したコマ (0 始まり)
 
   // メタデータ表示用の右側パネル (i キー / "i" ボタンでトグル)。
   // ファイル切替時に内容を更新する。m_scrollArea と並べる横スプリッタの子。

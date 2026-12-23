@@ -176,8 +176,13 @@ qt_add_executable(farman
   src/ui/CreateArchiveDialog.cpp
   src/ui/ExtractArchiveDialog.cpp
   src/ui/DirectoryCompareDialog.cpp
+  src/ui/SlideshowDialog.cpp
+  src/ui/SlideshowView.cpp
   src/ui/ClickableLabel.cpp
   src/core/FileItem.cpp
+  src/core/FileItemSort.cpp
+  src/core/SlideshowController.cpp
+  src/core/SlideshowFiles.cpp
   src/core/BookmarkManager.cpp
   src/core/DirectoryHistory.cpp
   src/core/Logger.cpp

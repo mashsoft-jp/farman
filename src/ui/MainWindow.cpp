@@ -4,6 +4,8 @@
 #include "ClickableLabel.h"
 #include "FileListPane.h"
 #include "ViewerPanel.h"
+#include "SlideshowDialog.h"
+#include "SlideshowView.h"
 #include "SettingsDialog.h"
 #include "ShortcutListDialog.h"
 #include "PropertiesDialog.h"
@@ -14,6 +16,7 @@
 #include "../core/FileItem.h"
 #include "../core/BuildInfo.h"
 #include "../core/Logger.h"
+#include "../core/SlideshowFiles.h"
 #include "../core/UpdateChecker.h"
 #include "../core/UpdateDownloader.h"
 #include "../core/UserCommand.h"
@@ -26,6 +29,7 @@
 #include "../core/DirectoryHistory.h"
 #include "../model/FileListModel.h"
 #include "../utils/ArchivePath.h"
+#include "../utils/CancellableLoadPage.h"
 #include "../utils/Dialogs.h"
 #include "../utils/FarmanMessageBox.h"
 #include "../utils/EnterClickFilter.h"
@@ -48,6 +52,7 @@
 #include <QLocale>
 #include <QScreen>
 #include <QStackedWidget>
+#include <QtConcurrent/QtConcurrentRun>
 #include <QStatusBar>
 #include <QStorageInfo>
 #include <QTableWidget>
@@ -366,6 +371,10 @@ void MainWindow::updateWindowTitle() {
       : (m_windowTitleBase + QStringLiteral(" — ") + name));
     return;
   }
+  if (isSlideshowInline()) {
+    setWindowTitle(m_windowTitleBase + QStringLiteral(" — ") + tr("Slideshow"));
+    return;
+  }
   // 同期ブラウズ / ディレクトリ比較が ON のときはタイトルバーにサフィックスを
   // 付けて、ユーザーがメニューを開かなくても現在のモードが分かるようにする。
   const bool syncOn    = m_fileManagerPanel && m_fileManagerPanel->isSyncBrowseEnabled();
@@ -568,7 +577,8 @@ void MainWindow::updatePaneMenuActionsEnabled() {
   // インラインビュアー表示中、または外部ビュアーウィンドウが開いている間は、
   // ファイル操作等のメニューを無効化する。
   const bool viewerActive = (m_stack->currentWidget() == m_viewerPanel)
-                            || (m_externalViewerWindow != nullptr);
+                            || (m_externalViewerWindow != nullptr)
+                            || (m_slideshowView != nullptr);
   setPaneMenuActionsEnabled(!viewerActive);
 }
 
@@ -696,6 +706,7 @@ void MainWindow::showViewerWith(const QString& filePath, ViewerPanel::ViewerKind
 
   // ビュアー表示モード (Inline / External) によって振り分ける。
   // External 時は独立ウィジェットを起こす。Inline 時は従来通り内蔵パネル。
+  stopSlideshow();
   const ViewerMode mode = Settings::instance().viewerMode();
 
   if (mode == ViewerMode::External) {
@@ -867,6 +878,7 @@ void MainWindow::showViewerWithPlugin(const QString& filePath, const QString& pl
   // ViewerKind を持たない (media 等 / 外部) プラグインは createViewer() の
   // QWidget で開く。External は同じウィジェットをトップレベル化し、Inline は
   // ViewerPanel に埋め込む。
+  stopSlideshow();
   const ViewerMode mode = Settings::instance().viewerMode();
   if (mode == ViewerMode::External) {
     auto& dispatcher = ViewerDispatcher::instance();
@@ -936,6 +948,187 @@ void MainWindow::showViewerWithPlugin(const QString& filePath, const QString& pl
   }
   updateWindowTitle();
   m_viewerPanel->setFocus();
+}
+
+bool MainWindow::isSlideshowInline() const {
+  return m_slideshowView && m_stack && m_stack->currentWidget() == m_slideshowView;
+}
+
+void MainWindow::startSlideshow() {
+  FileListPane*  pane  = m_fileManagerPanel->activePane();
+  FileListModel* model = pane->model();
+  if (model->isInArchiveMode()) {
+    inform(this, tr("Slideshow"),
+           tr("A slideshow cannot be started inside an archive.\n"
+              "Extract the files first."));
+    return;
+  }
+
+  // 選択があればそれを、無ければ一覧のファイルをカーソル位置から対象にする。
+  QStringList paths;
+  QString     startPath;
+  bool        hasDirectories = false;
+  QString     targetText;
+  const QList<const FileItem*> selected = model->selectedItems();
+  if (!selected.isEmpty()) {
+    for (const FileItem* item : selected) {
+      if (item->isDotDot()) continue;
+      paths.append(item->absolutePath());
+      hasDirectories = hasDirectories || item->isDir();
+    }
+    targetText = tr("Show the %n selected item(s) in order.", nullptr, int(paths.size()));
+  } else {
+    const int cursorRow = pane->view()->currentIndex().row();
+    for (int row = 0; row < model->rowCount(); ++row) {
+      const FileItem* item = model->itemAt(row);
+      if (!item || item->isDir()) continue;
+      paths.append(item->absolutePath());
+      if (startPath.isEmpty() && row >= cursorRow) startPath = item->absolutePath();
+    }
+    targetText = tr("Show the files in this list, starting at the cursor.");
+  }
+  if (paths.isEmpty()) {
+    inform(this, tr("Slideshow"), tr("There are no files that can be shown."));
+    return;
+  }
+
+  SlideshowDialog dialog(targetText, hasDirectories, this);
+  if (dialog.exec() != QDialog::Accepted) return;
+
+  QStringList files;
+  int startIndex = 0;
+  if (!collectSlideshowTargets(paths, dialog.recurse(), dialog.maxDepth(),
+                               startPath, &files, &startIndex)) {
+    return;
+  }
+  if (files.isEmpty()) {
+    inform(this, tr("Slideshow"), tr("There are no files that can be shown."));
+    return;
+  }
+
+  stopSlideshow();
+  auto* view = new SlideshowView(this);
+  m_slideshowView = view;
+
+  connect(view, &SlideshowView::finished, this,
+          [this, view](SlideshowController::FinishReason reason) {
+    const bool wasInline = m_stack->currentWidget() == view;
+    if (m_slideshowView == view) m_slideshowView = nullptr;
+    // 外部ウィンドウなら、ビューはその中央ウィジェットなので一緒に破棄される。
+    if (auto* host = qobject_cast<SlideshowWindow*>(view->window())) {
+      host->hide();
+      host->deleteLater();
+    } else {
+      if (wasInline) showFileManager();
+      m_stack->removeWidget(view);
+      view->deleteLater();
+    }
+    updatePaneMenuActionsEnabled();
+    if (reason == SlideshowController::FinishReason::NothingShown) {
+      Logger::instance().warn(QStringLiteral("Slideshow: no file could be shown"));
+      flashStatusMessage(tr("There are no files that can be shown."));
+    }
+  });
+
+  if (Settings::instance().viewerMode() == ViewerMode::External) {
+    auto* window = new SlideshowWindow(view, this);
+    m_slideshowWindow = window;
+    // 外部ビュアーは同時に 1 つだけ。開いていれば場所を引き継いで置き換える。
+    if (m_externalViewerWindow) {
+      window->setGeometry(m_externalViewerWindow->geometry());
+      delete m_externalViewerWindow;
+    }
+    window->show();
+    window->raise();
+    window->activateWindow();
+  } else {
+    connect(view, &SlideshowView::statusChanged, this,
+            [this, view](const QString& path, const QString& summary) {
+      if (m_stack->currentWidget() != view) return;
+      m_viewerStatusPath    = path;
+      m_viewerStatusSummary = summary;
+      updateStatusBar();
+    });
+    connect(view, &SlideshowView::viewerMessage, this, &MainWindow::flashStatusMessage);
+    m_stack->addWidget(view);
+    m_stack->setCurrentWidget(view);
+    // 通常のインラインビュアーと同じく、本体のツールバーは隠す。
+    if (m_toolbar) m_toolbar->setVisible(false);
+    updateWindowTitle();
+    updateStatusBar();
+  }
+  updatePaneMenuActionsEnabled();
+  view->setFocus();
+  view->start(files, startIndex, dialog.intervalSeconds() * 1000, dialog.loop());
+}
+
+bool MainWindow::collectSlideshowTargets(const QStringList& paths, bool recurse,
+                                         int maxDepth, const QString& startPath,
+                                         QStringList* files, int* startIndex) {
+  const FileListModel* model = m_fileManagerPanel->activePane()->model();
+  SlideshowCollectOptions options;
+  options.recurse       = recurse;
+  options.maxDepth      = maxDepth;
+  options.showHidden    = model->attrFilter().testFlag(AttrFilter::ShowHidden);
+  options.nameFilters   = model->nameFilters();
+  options.sort.key      = model->sortKey();
+  options.sort.order    = model->sortOrder();
+  options.sort.key2nd   = model->sortKey2nd();
+  options.sort.dirsType = model->sortDirsType();
+  options.sort.dotFirst = model->sortDotFirst();
+  options.sort.cs       = model->sortCS();
+
+  // すぐ終わるときは出さない。
+  QProgressDialog progress(tr("Listing files..."), tr("Cancel"), 0, 0, this);
+  progress.setWindowTitle(tr("Slideshow"));
+  progress.setWindowModality(Qt::WindowModal);
+  progress.setAutoClose(false);
+  progress.setAutoReset(false);
+  progress.setMinimumDuration(500);
+
+  std::atomic<bool> cancel{false};
+  connect(&progress, &QProgressDialog::canceled, &progress, [&cancel]() {
+    cancel.store(true, std::memory_order_release);
+  });
+  const QStringList all = waitForFutureWithEventLoop(
+    QtConcurrent::run([&paths, &options, &cancel]() {
+      return collectSlideshowFiles(paths, options, &cancel);
+    }));
+  if (cancel.load(std::memory_order_acquire)) return false;
+
+  // 種類の判定はプラグインに尋ねるので、メインスレッドで行う。どのビュアーも
+  // 対応しないファイルは飛ばす (バイナリビュアーでは開かない)。
+  progress.setRange(0, int(all.size()));
+  files->clear();
+  *startIndex = 0;
+  bool reachedStart = startPath.isEmpty();
+  bool startFound   = startPath.isEmpty();
+  for (int i = 0; i < all.size(); ++i) {
+    if (i % 32 == 0) {
+      progress.setValue(i);
+      if (progress.wasCanceled()) return false;
+    }
+    const QString& path = all.at(i);
+    if (path == startPath) reachedStart = true;
+    if (!ViewerDispatcher::instance().resolvePlugin(path)) continue;
+    if (reachedStart && !startFound) {
+      *startIndex = int(files->size());
+      startFound  = true;
+    }
+    files->append(path);
+  }
+  return true;
+}
+
+void MainWindow::stopSlideshow() {
+  if (!m_slideshowView) return;
+  // 読み込み中だと finished は後から届く。先に参照を外しておき、画面を次の表示に
+  // 譲る (後片付けは startSlideshow で張った finished のハンドラが行う)。
+  SlideshowView* view = m_slideshowView;
+  m_slideshowView = nullptr;
+  if (m_slideshowWindow) m_slideshowWindow->hide();
+  view->stop();
+  if (m_stack->currentWidget() == view) showFileManager();
 }
 
 bool MainWindow::eventFilter(QObject* obj, QEvent* event) {
@@ -1455,6 +1648,15 @@ void MainWindow::registerCommands() {
   ));
 
   registry.registerCommand(std::make_shared<LambdaCommand>(
+    "view.slideshow",
+    tr("Slideshow..."),
+    [this]() { startSlideshow(); },
+    "view",
+    tr("Show the selected files and directories one after another in the viewer. "
+       "With nothing selected, shows the files in the list from the cursor.")
+  ));
+
+  registry.registerCommand(std::make_shared<LambdaCommand>(
     "view.choose",
     tr("Open With Viewer..."),
     [this]() {
@@ -1603,6 +1805,7 @@ void MainWindow::registerCommands() {
       if (m_stack && m_stack->currentWidget() == m_viewerPanel) {
         showFileManager();
       }
+      stopSlideshow();
       Logger::instance().info(
         next == ViewerMode::External
           ? tr("Viewer mode: External (separate windows)")
@@ -1981,6 +2184,7 @@ void MainWindow::createMenus() {
   viewMenu->addSeparator();
   addCmd(viewMenu, "view.file", tr("View File"));
   addCmd(viewMenu, "view.choose", tr("Open With Viewer..."));
+  addCmd(viewMenu, "view.slideshow", tr("Slideshow..."));
   // 表示モード切替: List / Thumbnail S/M/L を 4 個のメニュー項目で直接選択。
   // Cmd+1〜4 のショートカットがメニュー横に表示される。aboutToShow で現在
   // モードに ✓ を付ける。
@@ -2210,6 +2414,7 @@ void MainWindow::createMainToolBar() {
     QSignalBlocker b(externalViewerAct);
     externalViewerAct->setChecked(Settings::instance().viewerMode() == ViewerMode::External);
   });
+  addBtn("view.slideshow",          tr("Slideshow"),    QStringLiteral("slideshow.svg"));
   addBtn("pane.sort_filter",        tr("Sort && Filter"), QStringLiteral("sort-filter.svg"));
   addBtn("file.search",             tr("Search"),       QStringLiteral("search.svg"));
   // ディレクトリサイズの強制再算出 (Size 列にディレクトリ合計サイズを表示する
@@ -2839,6 +3044,8 @@ void MainWindow::closeEvent(QCloseEvent* event) {
       return;
     }
   }
+
+  stopSlideshow();
 
   // Save last window size and position
   settings.setLastWindowSize(size());

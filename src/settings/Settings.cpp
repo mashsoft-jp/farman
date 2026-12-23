@@ -171,6 +171,10 @@ void Settings::applyDefaults() {
   m_archiveExtractCreateSubdir = true;
   m_viewerFilePatterns.clear();
   m_viewerMode    = ViewerMode::Inline;
+  m_slideshowSeconds = 10;
+  m_slideshowRecurse = false;
+  m_slideshowDepth   = 0;
+  m_slideshowLoop    = false;
   m_showToolbar   = true;
   m_showFileIcons = true;
   m_computeDirectorySizes     = false;
@@ -950,6 +954,19 @@ ViewerMode Settings::viewerMode() const {
 void Settings::setViewerMode(ViewerMode mode) {
   m_viewerMode = mode;
 }
+
+int  Settings::slideshowSeconds() const { return m_slideshowSeconds; }
+void Settings::setSlideshowSeconds(int seconds) {
+  m_slideshowSeconds = qBound(kSlideshowMinSeconds, seconds, kSlideshowMaxSeconds);
+}
+bool Settings::slideshowRecurse() const { return m_slideshowRecurse; }
+void Settings::setSlideshowRecurse(bool on) { m_slideshowRecurse = on; }
+int  Settings::slideshowDepth() const { return m_slideshowDepth; }
+void Settings::setSlideshowDepth(int depth) {
+  m_slideshowDepth = qBound(0, depth, kSlideshowMaxDepth);
+}
+bool Settings::slideshowLoop() const { return m_slideshowLoop; }
+void Settings::setSlideshowLoop(bool on) { m_slideshowLoop = on; }
 
 ListViewMode Settings::paneViewMode(PaneType pane) const {
   const int idx = static_cast<int>(pane);
@@ -2287,6 +2304,10 @@ void Settings::load() {
                      ? ViewerMode::External
                      : ViewerMode::Inline;
   }
+  setSlideshowSeconds(behavior.value("slideshowDefaultSeconds").toInt(10));
+  setSlideshowRecurse(behavior.value("slideshowDefaultRecurse").toBool(false));
+  setSlideshowDepth(behavior.value("slideshowDefaultRecurseDepth").toInt(0));
+  setSlideshowLoop(behavior.value("slideshowDefaultLoop").toBool(false));
   m_showToolbar = behavior.value("showToolbar").toBool(true);
   m_showFileIcons = behavior.value("showFileIcons").toBool(true);
   // ディレクトリサイズのバックグラウンド算出。既定 OFF / Cached / 300 秒。
@@ -3079,6 +3100,10 @@ void Settings::save() const {
   behavior["viewerMode"] = (m_viewerMode == ViewerMode::External)
                              ? QStringLiteral("external")
                              : QStringLiteral("inline");
+  behavior["slideshowDefaultSeconds"]      = m_slideshowSeconds;
+  behavior["slideshowDefaultRecurse"]      = m_slideshowRecurse;
+  behavior["slideshowDefaultRecurseDepth"] = m_slideshowDepth;
+  behavior["slideshowDefaultLoop"]         = m_slideshowLoop;
   behavior["showToolbar"] = m_showToolbar;
   behavior["showFileIcons"] = m_showFileIcons;
   behavior["computeDirectorySizes"] = m_computeDirectorySizes;

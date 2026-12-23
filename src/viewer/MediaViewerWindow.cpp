@@ -60,6 +60,10 @@ void MediaViewerWindow::setupUi() {
   // Inline 埋め込み時に本体ステータスバーへ中継できるよう、MediaView の更新を転送。
   connect(m_mediaView, &MediaView::statusInfoChanged,
           this,        &MediaViewerWindow::statusInfoChanged);
+  connect(m_mediaView, &MediaView::playbackFinished,
+          this,        &MediaViewerWindow::playbackFinished);
+  connect(m_mediaView, &MediaView::playbackFailed,
+          this,        &MediaViewerWindow::playbackFailed);
   // External モードの activateWindow / Inline モードの
   // ViewerPanel::setFocusProxy(view) のどちらでも、ウィンドウ宛のフォーカスが
   // キー処理を持つ MediaView 本体へ届くようにする。
@@ -117,6 +121,14 @@ void MediaViewerWindow::keyPressEvent(QKeyEvent* event) {
 
 QString MediaViewerWindow::statusInfo() const {
   return m_mediaView ? m_mediaView->statusInfo() : QString();
+}
+
+bool MediaViewerWindow::setSlideshowMode(bool on) {
+  return m_mediaView && m_mediaView->setSlideshowMode(on);
+}
+
+void MediaViewerWindow::setSlideshowPaused(bool paused) {
+  if (m_mediaView) m_mediaView->setSlideshowPaused(paused);
 }
 
 void MediaViewerWindow::showEvent(QShowEvent* event) {

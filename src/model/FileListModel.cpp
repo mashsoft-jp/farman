@@ -1,4 +1,5 @@
 #include "FileListModel.h"
+#include "core/FileItemSort.h"
 #include "settings/Settings.h"
 #include "core/ArchiveContext.h"
 #include "core/NestedArchive.h"
@@ -1173,90 +1174,22 @@ void FileListModel::applyFilterAndSort() {
   }
 
   // ソート
+  FileSortOptions options;
+  options.key      = m_sortKey;
+  options.order    = m_sortOrder;
+  options.key2nd   = m_sortKey2nd;
+  options.dirsType = m_dirsType;
+  options.dotFirst = m_dotFirst;
+  options.cs       = m_cs;
+  // ディレクトリサイズ算出が有効なら、算出済みディレクトリは合計サイズで比較する。
+  // 未算出は 0 扱い (effectiveSizeForSort)。
+  const FileItemSizeOf sizeOf = [this](const FileItem* item) {
+    return effectiveSizeForSort(item);
+  };
   std::stable_sort(m_entries.begin(), m_entries.end(),
-    [this](const std::shared_ptr<FileItem>& a, const std::shared_ptr<FileItem>& b) {
-      // ".." は常に先頭（ソート設定に関わらず）
-      if (a->isDotDot()) return true;
-      if (b->isDotDot()) return false;
-
-      // ディレクトリのソート位置
-      if (m_dirsType == SortDirsType::First) {
-        if (a->isDir() && !b->isDir()) return true;
-        if (!a->isDir() && b->isDir()) return false;
-      } else if (m_dirsType == SortDirsType::Last) {
-        if (a->isDir() && !b->isDir()) return false;
-        if (!a->isDir() && b->isDir()) return true;
-      }
-
-      // ドットで始まるエントリを同一グループ（ディレクトリ／ファイル）内で先頭に。
-      // ディレクトリ・ファイル双方に適用。
-      if (m_dotFirst) {
-        const bool aDot = a->name().startsWith('.');
-        const bool bDot = b->name().startsWith('.');
-        if (aDot != bDot) return aDot;
-      }
-
-      // 主ソートキー
-      int cmp = compareItems(a.get(), b.get(), m_sortKey);
-      if (cmp != 0) {
-        return m_sortOrder == Qt::AscendingOrder ? cmp < 0 : cmp > 0;
-      }
-
-      // 第2ソートキー
-      if (m_sortKey2nd != SortKey::None) {
-        cmp = compareItems(a.get(), b.get(), m_sortKey2nd);
-        return m_sortOrder == Qt::AscendingOrder ? cmp < 0 : cmp > 0;
-      }
-
-      return false;
+    [&](const std::shared_ptr<FileItem>& a, const std::shared_ptr<FileItem>& b) {
+      return fileItemLess(a.get(), b.get(), options, sizeOf);
     });
-}
-
-int FileListModel::compareItems(const FileItem* a, const FileItem* b, SortKey key) const {
-  switch (key) {
-    case SortKey::None:
-      return 0;
-    case SortKey::Name: {
-      const QString nameA = a->name();
-      const QString nameB = b->name();
-      if (m_dotFirst) return nameA.compare(nameB, m_cs);
-      // 「ドットファイルを先頭に」が OFF のときは、先頭のドット 1 つを除いた名前で
-      // 比べて、ドットファイルを名前の並びに混ぜる (".bashrc" は "b" の位置)。
-      // そのままだと "." が英数字より前なので、OFF でもほぼ先頭に固まってしまう。
-      const bool aDot = nameA.startsWith(QLatin1Char('.'));
-      const bool bDot = nameB.startsWith(QLatin1Char('.'));
-      const int cmp = QStringView(nameA).sliced(aDot ? 1 : 0)
-                        .compare(QStringView(nameB).sliced(bDot ? 1 : 0), m_cs);
-      if (cmp != 0) return cmp;
-      // ".bashrc" と "bashrc" のようにドットを除くと同じ名前なら、ドット無しを先にする。
-      if (aDot != bDot) return aDot ? 1 : -1;
-      return nameA.compare(nameB, m_cs);
-    }
-    case SortKey::Size: {
-      // ディレクトリサイズ算出が有効なら、算出済みディレクトリは合計サイズで
-      // 比較する。未算出は 0 扱い (effectiveSizeForSort)。
-      qint64 sizeA = effectiveSizeForSort(a);
-      qint64 sizeB = effectiveSizeForSort(b);
-      if (sizeA < sizeB) return -1;
-      if (sizeA > sizeB) return 1;
-      return 0;
-    }
-    case SortKey::Type: {
-      // ディレクトリは Type 列を持たない扱いにするため、ソート時も
-      // 空文字として比較する (suffix() を見ない)。
-      QString typeA = a->isDir() ? QString() : a->suffix();
-      QString typeB = b->isDir() ? QString() : b->suffix();
-      return typeA.compare(typeB, m_cs);
-    }
-    case SortKey::LastModified: {
-      QDateTime dtA = a->lastModified();
-      QDateTime dtB = b->lastModified();
-      if (dtA < dtB) return -1;
-      if (dtA > dtB) return 1;
-      return 0;
-    }
-  }
-  return 0;
 }
 
 } // namespace Farman

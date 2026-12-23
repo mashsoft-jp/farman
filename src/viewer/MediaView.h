@@ -73,7 +73,15 @@ public:
   // Fit 中に動画が viewport に収まる実効倍率 (%)。解像度未確定時は m_zoomPercent。
   int effectiveVideoZoomPercent() const;
 
+  // ── スライドショー (ImageView と同じ約束) ──
+  // 自動再生 OFF / ループ ON の設定に関わらず、1 回だけ再生する。
+  bool setSlideshowMode(bool on);
+  void setSlideshowPaused(bool paused);
+
 signals:
+  // 最後まで再生した / 再生できなかった。playbackFailed は 1 ファイルに 1 回だけ。
+  void playbackFinished();
+  void playbackFailed();
   // openFile ごとに最初のロード結末を 1 回だけ通知する。
   // Loaded/Buffered → true、InvalidMedia / エラー → false。
   void loadFinished(bool ok);
@@ -109,6 +117,7 @@ private:
   void layoutFsControlBar();              // フルスクリーンビュー下部へ配置
   void applyVolume();
   void notifyLoadResult(bool ok);
+  void notifyPlaybackFailed();
   void showMessage(const QString& text);
   void updatePlayButton();
   void updateMuteButton();
@@ -143,6 +152,7 @@ private:
 
   QString m_filePath;
   bool    m_loadNotified = false;
+  bool    m_playbackFailed = false;
 
   QMediaPlayer* m_player      = nullptr;
   QAudioOutput* m_audioOutput = nullptr;

@@ -245,8 +245,14 @@ bool ViewerPanel::openFile(const QString& filePath, ViewerKind kind,
 
   // ロード前にプレースホルダを出して 1 回再描画させる。
   showLoadingState(pathForStatus);
-  QApplication::setOverrideCursor(Qt::WaitCursor);
+  if (!m_seamless) QApplication::setOverrideCursor(Qt::WaitCursor);
+  const bool ok = openFileInternal(filePath, kind, pathForStatus);
+  if (!m_seamless) QApplication::restoreOverrideCursor();
+  return ok;
+}
 
+bool ViewerPanel::openFileInternal(const QString& filePath, ViewerKind kind,
+                                   const QString& pathForStatus) {
   // Auto は resolveAuto() に委譲してから個別の openXxxFile に振る。
   // 拡張子 / MIME ルーティングは「表示用パス」を尊重 (アーカイブ内エントリの
   // 元拡張子で振り分けたいので)。
@@ -257,23 +263,20 @@ bool ViewerPanel::openFile(const QString& filePath, ViewerKind kind,
       ViewerDispatcher::instance().resolvePlugin(filePath, pathForStatus);
     if (plugin) {
       if (ViewerDispatcher::instance().isExternalPlugin(plugin->pluginId())) {
-        const bool ok = openPluginFile(plugin, filePath, pathForStatus);
-        QApplication::restoreOverrideCursor();
-        return ok;
+        return openPluginFile(plugin, filePath, pathForStatus);
       }
       if (!viewerKindFromPluginId(plugin->pluginId(), kind)) {
         // 内蔵ビュー (ViewerKind) を持たない同梱公式プラグイン
         // (media_viewer 等) は外部プラグインと同じ埋め込み経路で表示する。
-        const bool ok = openPluginFile(plugin, filePath, pathForStatus);
-        QApplication::restoreOverrideCursor();
-        return ok;
+        return openPluginFile(plugin, filePath, pathForStatus);
       }
     } else {
       kind = resolveAuto(filePath, pathForStatus);
     }
   }
 
-  clearPluginView();
+  // 継ぎ目なしの切り替えでは、次の表示ができてから古いプラグインビューを消す。
+  if (!m_seamless) clearPluginView();
 
   // タイトルバー用に、開くビュアーのローカライズ名を記録する。
   m_currentViewerName = localizedViewerName(kindToPluginId(kind), QString());
@@ -290,7 +293,7 @@ bool ViewerPanel::openFile(const QString& filePath, ViewerKind kind,
     case ViewerKind::Auto:     /* unreachable */ break;
   }
 
-  QApplication::restoreOverrideCursor();
+  if (m_seamless && ok) clearPluginView();
   return ok;
 }
 
@@ -356,6 +359,7 @@ void ViewerPanel::showLoadingState(const QString& filePath) {
   // 新しい cancel token を発行。openXxxFile はこの token の生ポインタを
   // prepareLoad に渡して、ユーザーが Cancel を押したら早期 return させる。
   m_currentCancelToken = std::make_shared<std::atomic<bool>>(false);
+  if (m_seamless) return;  // 今の表示を残したまま読み込む
 
   m_stack->setCurrentWidget(m_loadingPage);
   // ロード中はキャンセル操作以外受けつけたくないので、Cancel ボタンに
@@ -571,7 +575,13 @@ bool ViewerPanel::openPluginFile(IViewerPlugin* plugin,
                                  const QString& filePath,
                                  const QString& displayPath) {
   if (!plugin) return false;
-  clearPluginView();
+  // 継ぎ目なしの切り替えでは、次のビューを出すまで前のビューを残す。
+  QWidget* previousView = nullptr;
+  if (m_seamless) {
+    previousView = m_pluginView;
+  } else {
+    clearPluginView();
+  }
 
   // タイトルバー用のローカライズ名 (media 等の同梱プラグイン / 外部プラグイン)。
   m_currentViewerName = localizedViewerName(plugin->pluginId(), plugin->pluginName());
@@ -598,6 +608,10 @@ bool ViewerPanel::openPluginFile(IViewerPlugin* plugin,
   m_stack->setCurrentWidget(view);
   setFocusProxy(view);
   view->setFocus(Qt::OtherFocusReason);
+  if (previousView) {
+    m_stack->removeWidget(previousView);
+    previousView->deleteLater();
+  }
   // 本体キーバインド設定のショートカット割り当てを、取得 API 経由で push する
   // （media / 外部プラグイン。設定可能項目を持たない外部では何もしない）。
   pushViewerShortcutBindings(view, plugin);
@@ -621,6 +635,10 @@ bool ViewerPanel::openPluginFile(IViewerPlugin* plugin,
   logViewerLoadResult(QStringLiteral("Plugin:%1").arg(plugin->pluginId()),
                       displayPath, true, false);
   return true;
+}
+
+QWidget* ViewerPanel::currentView() const {
+  return m_stack->currentWidget();
 }
 
 void ViewerPanel::onPluginStatusInfoChanged(const QString& info) {

@@ -20,6 +20,8 @@ class QTimer;
 namespace Farman {
 
 class FileManagerPanel;
+class SlideshowView;
+class SlideshowWindow;
 class ShortcutListDialog;
 class IViewerPlugin;
 
@@ -64,6 +66,19 @@ private:
   //   ように filePath が一時展開先のときに、元のパスを見せるために使う。
   void showViewerWithPlugin(const QString& filePath, const QString& pluginId,
                             const QString& displayPath = QString());
+  // 選択中のファイル / ディレクトリ (選択が無ければ一覧のファイルをカーソル位置
+  // から) を順に表示する。開始ダイアログで表示時間などを尋ねてから始める。
+  void startSlideshow();
+  // paths を展開し、ビュアーで開けるファイルだけに絞る。時間がかかるときは進捗を
+  // 出し、キャンセルされたら false を返す。
+  // startPath が空でなければ、そのファイル (絞り込みで消えたら、その次に残った
+  // もの) の位置を startIndex に入れる。
+  bool collectSlideshowTargets(const QStringList& paths, bool recurse, int maxDepth,
+                               const QString& startPath,
+                               QStringList* files, int* startIndex);
+  // 実行中のスライドショーを止めて画面から外す。破棄は読み込みが終わってから。
+  void stopSlideshow();
+  bool isSlideshowInline() const;
   // page 指定でそのカテゴリを選択した状態で開く (既定は General)。
   void showSettingsDialog(
     SettingsDialog::Page page = SettingsDialog::Page::General);
@@ -188,6 +203,9 @@ private:
   // 新規ウィジェットを作成する。WA_DeleteOnClose 付きなので X ボタンや Esc で
   // 閉じれば自動破棄され、QPointer は自動的に nullptr になる。
   QPointer<QWidget> m_externalViewerWindow;
+  // 実行中のスライドショー。外部ウィンドウモードでは m_slideshowWindow に載せる。
+  QPointer<SlideshowView>   m_slideshowView;
+  QPointer<SlideshowWindow> m_slideshowWindow;
   // 外部ビュアーウィンドウ内の、ショートカット割り当てを受け取るビュー本体
   // (applyShortcutBindings を持つ子ウィジェット) と、その再 push に必要な情報。
   // 本体キーバインド設定の変更時にこの 1 つへ再 push する（一方向：本体→ビュアー）。

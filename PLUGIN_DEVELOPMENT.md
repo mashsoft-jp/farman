@@ -106,6 +106,31 @@ target_include_directories(MyArchivePlugin PRIVATE src farman-sdk)
 
 ---
 
+### 2.4 スライドショーへの対応 (任意)
+
+本体のスライドショーは、`createViewer()` が返したウィジェットに次の名前のメソッド /
+シグナルがあれば使います。インターフェース (IID) には含まれない任意の約束で、必要な
+ものだけ持てば動きます。何も無いプラグインは、指定された表示時間で次へ進みます。
+
+```cpp
+public:
+  // スライドショーで開かれるたびに呼ばれる。設定に関わらず再生を始め、内容の側が
+  // 終わり (または 1 周) を知らせるなら true を返す。静止した内容なら false を返すと、
+  // 表示時間で次へ進む。
+  Q_INVOKABLE bool setSlideshowMode(bool on);
+  // 一時停止 / 再開。
+  Q_INVOKABLE void setSlideshowPaused(bool paused);
+
+signals:
+  void playbackFinished();      // 最後まで再生した → すぐ次へ
+  void playbackLoopFinished();  // 1 周した (続けて繰り返す) → 表示時間が過ぎていれば次へ
+  void playbackFailed();        // 再生できない → 飛ばす
+```
+
+- シグナルは `setSlideshowMode(true)` に `true` を返したときだけ使われます。`true` を
+  返したら、必ずどれかを出してください (出さないと次へ進みません)。
+- スライドショー中は `Space` / `←` / `→` を本体が先に受け取ります。
+
 ## 3. ビルドと配布 (重要)
 
 ### 3.1 ABI 一致

@@ -232,7 +232,6 @@ private:
   void applyFilterAndSort();
   // 1 件が現在の attr / name / live フィルタを通るか判定。".." は常に true。
   bool passesFilters(const FileItem* item) const;
-  int compareItems(const FileItem* a, const FileItem* b, SortKey key) const;
 
   QString                          m_currentPath;
   // m_allEntries: setPath で読み込んだディレクトリの全件 (隠し含む、".." も先頭に)。

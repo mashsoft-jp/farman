@@ -52,6 +52,7 @@
     <file alias="sort-filter.svg">icons/toolbar/sort-filter.svg</file>
     <file alias="recompute-size.svg">icons/toolbar/recompute-size.svg</file>
     <file alias="view-file.svg">icons/toolbar/view-file.svg</file>
+    <file alias="slideshow.svg">icons/toolbar/slideshow.svg</file>
     <file alias="external-viewer.svg">icons/toolbar/external-viewer.svg</file>
     <file alias="shortcuts.svg">icons/toolbar/shortcuts.svg</file>
     <file alias="plugins.svg">icons/toolbar/plugins.svg</file>
