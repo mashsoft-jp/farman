@@ -12,6 +12,8 @@ All notable changes to **farman** are documented in this file.
 
 ## [Unreleased]
 
+## [1.2.2] - 公開日未定
+
 ### Security
 
 - Markdown ビュアー・リリースノート・新機能の表示で、文書のフォルダの外 (絶対パス、
@@ -431,7 +433,8 @@ All notable changes to **farman** are documented in this file.
 - 壊れたアーカイブの部分読み込みを「正常」扱いせず、致命エラーを通知して
   停止する
 
-[Unreleased]: https://github.com/mashsoft-jp/farman/compare/v1.2.1...main
+[Unreleased]: https://github.com/mashsoft-jp/farman/compare/v1.2.2...main
+[1.2.2]: https://github.com/mashsoft-jp/farman/releases/tag/v1.2.2
 [1.2.1]: https://github.com/mashsoft-jp/farman/releases/tag/v1.2.1
 [1.2.0]: https://github.com/mashsoft-jp/farman/releases/tag/v1.2.0
 [1.1.1]: https://github.com/mashsoft-jp/farman/releases/tag/v1.1.1
