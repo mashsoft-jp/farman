@@ -3,9 +3,11 @@
 #include <QDialog>
 #include <QString>
 
-class QTextBrowser;
-
 namespace Farman {
+
+namespace SafeLinks {
+class SafeTextBrowser;
+}
 
 // アップデート直後 (または初回起動時) に 1 回だけ「アップデート内容」を
 // 表示するモーダルダイアログ。MainWindow が起動時に
@@ -27,7 +29,7 @@ public:
   static QString loadBundledNotes();
 
 private:
-  QTextBrowser* m_notesView = nullptr;
+  SafeLinks::SafeTextBrowser* m_notesView = nullptr;
 };
 
 } // namespace Farman

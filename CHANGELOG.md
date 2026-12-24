@@ -12,6 +12,11 @@ All notable changes to **farman** are documented in this file.
 
 ## [Unreleased]
 
+### Security
+
+- Markdown ビュアー・リリースノート・新機能の表示で、文書のフォルダの外 (絶対パス、
+  `file:`、共有フォルダなど) を指す画像を読みに行くことがある問題を修正
+
 ## [1.2.1] - 2026-12-22
 
 セキュリティ修正が中心のリリース。

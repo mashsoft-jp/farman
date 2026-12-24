@@ -400,9 +400,7 @@ void MarkdownView::renderCurrent() {
     reset.setBlockFormat(QTextBlockFormat());
   } else {
     // CommonMark + GFM 拡張 (テーブル / タスクリスト / 取り消し線 / autolink)
-    m_browser->document()->setMarkdown(
-      MarkdownSanitize::neutralizeRawHtml(m_text),
-      QTextDocument::MarkdownDialectGitHub);
+    m_browser->setMarkdown(MarkdownSanitize::neutralizeRawHtml(m_text));
   }
   // 先頭にスクロールを戻す
   m_browser->moveCursor(QTextCursor::Start);

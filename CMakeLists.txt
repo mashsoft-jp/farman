@@ -619,6 +619,34 @@ target_link_libraries(test_worker PRIVATE
   Qt6::Widgets
 )
 
+# 自動テスト。配布ビルドには不要なので、必要なときだけ有効にする:
+#   cmake -B build-tests -DFARMAN_BUILD_TESTS=ON ... && cmake --build build-tests
+#   ctest --test-dir build-tests
+option(FARMAN_BUILD_TESTS "Build automated tests" OFF)
+if(FARMAN_BUILD_TESTS)
+  find_package(Qt6 REQUIRED COMPONENTS Test CorePrivate)
+  enable_testing()
+  qt_add_executable(tst_safetextbrowser
+    tests/tst_safetextbrowser.cpp
+    src/viewer/MarkdownView.cpp
+    src/ui/WhatsNewDialog.cpp
+    src/ui/UpdateAvailableDialog.cpp
+    ${FARMAN_PLUGIN_COMMON_SOURCES}
+  )
+  target_include_directories(tst_safetextbrowser PRIVATE ${CMAKE_SOURCE_DIR}/src)
+  target_compile_definitions(tst_safetextbrowser PRIVATE FARMAN_VERSION=${FARMAN_VERSION_STRING})
+  target_link_libraries(tst_safetextbrowser PRIVATE
+    Qt6::Core Qt6::CorePrivate Qt6::Widgets Qt6::Core5Compat Qt6::Concurrent Qt6::Network Qt6::Test)
+  if(TARGET PkgConfig::UCHARDET)
+    target_link_libraries(tst_safetextbrowser PRIVATE PkgConfig::UCHARDET)
+  else()
+    target_include_directories(tst_safetextbrowser PRIVATE ${UCHARDET_INCLUDE_DIR})
+    target_link_libraries(tst_safetextbrowser PRIVATE ${UCHARDET_LIBRARY})
+  endif()
+  add_test(NAME safetextbrowser COMMAND tst_safetextbrowser)
+  set_tests_properties(safetextbrowser PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+endif()
+
 # 3D モデルビュアーは外部プラグイン farman-plugin-3d として提供する (描画本体・
 # Assimp 依存はすべてプラグイン側)。本体は Assimp に依存しないが、プラグインが
 # ロード時に libQt6OpenGL を必要とするため、本体は Qt6::OpenGL をリンクして

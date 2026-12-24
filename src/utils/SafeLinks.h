@@ -3,6 +3,7 @@
 #include <QTextBrowser>
 
 class QLabel;
+class QTextDocument;
 class QUrl;
 
 namespace Farman {
@@ -38,13 +39,27 @@ void install(QLabel* label);
 //   - allowLocalImages = true のときだけ、searchPaths 基準の相対パスで指した
 //     通常ファイル (上限 32 MiB) の画像を読む。絶対パス・UNC・URL は読まない
 //   - それ以外は読まない (空を返す)
+//
+// loadResource の制限だけでは足りない。Qt の画像描画は、loadResource が空を返すと
+// 画像の名前をそのままファイルとして開き、高 DPI では先に "@2x" 付きのファイルも
+// 探す。そのため文書は必ず SafeTextBrowser::setMarkdown で設定する (document() に
+// 直接 setMarkdown しない)。ここで画像を先に読み、文書に残る名前をアプリ内蔵
+// リソースの名前へ置き換えてから表示する。
 class SafeTextBrowser : public QTextBrowser {
  public:
   explicit SafeTextBrowser(QWidget* parent = nullptr, bool allowLocalImages = false);
   QVariant loadResource(int type, const QUrl& name) override;
 
+  // 生の HTML は解釈しない。document() は新しい文書に差し替わる。
+  void setMarkdown(const QString& markdown);
+  // 画像の名前を置き換えない経路なので使わせない。
+  void setHtml(const QString& html) = delete;
+
  private:
-  bool m_allowLocalImages = false;
+  void replaceImages(QTextDocument* document);
+
+  bool           m_allowLocalImages = false;
+  QTextDocument* m_document         = nullptr;  // setMarkdown で作った文書
 };
 
 } // namespace SafeLinks

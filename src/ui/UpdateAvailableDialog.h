@@ -5,9 +5,11 @@
 #include <QDialog>
 #include <QString>
 
-class QTextBrowser;
-
 namespace Farman {
+
+namespace SafeLinks {
+class SafeTextBrowser;
+}
 
 // 「新しい farman が公開されています」と知らせるモードレスダイアログ。
 // 起動直後の自動チェックが「新版あり」を見つけたとき MainWindow からポップアップ
@@ -49,7 +51,7 @@ public:
 private:
   Action      m_action = Action::Closed;
   ReleaseInfo m_release;
-  QTextBrowser* m_notesView = nullptr;
+  SafeLinks::SafeTextBrowser* m_notesView = nullptr;
 };
 
 } // namespace Farman

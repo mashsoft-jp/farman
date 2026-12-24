@@ -7,9 +7,12 @@
 class QCheckBox;
 class QLabel;
 class QPushButton;
-class QTextBrowser;
 
 namespace Farman {
+
+namespace SafeLinks {
+class SafeTextBrowser;
+}
 
 // 起動時 TIPS のダイアログ (仕様は SPEC.md「起動時 TIPS」)。
 //
@@ -48,7 +51,7 @@ private:
   QList<Tip>    m_tips;
   int           m_current = -1;
   QLabel*       m_titleLabel = nullptr;
-  QTextBrowser* m_bodyView = nullptr;
+  SafeLinks::SafeTextBrowser* m_bodyView = nullptr;
   QCheckBox*    m_showOnStartupCheck = nullptr;
   QPushButton*  m_prevButton = nullptr;
   QPushButton*  m_nextButton = nullptr;

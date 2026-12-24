@@ -14,13 +14,16 @@ class QLineEdit;
 class QPlainTextEdit;
 class QActionGroup;
 class QSplitter;
-class QTextBrowser;
 class QToolBar;
 class QToolButton;
 class QTreeWidget;
 class QTreeWidgetItem;
 
 namespace Farman {
+
+namespace SafeLinks {
+class SafeTextBrowser;
+}
 
 // Markdown ファイル表示用ウィジェット (Phase 0: CommonMark + GFM)。
 //
@@ -115,7 +118,7 @@ private:
   QTreeWidget*  m_tocTree    = nullptr;
   bool          m_tocSized   = false;  // 初回表示で幅を決めたか
   QPlainTextEdit* m_sourcePane  = nullptr;  // 「両方」表示のときだけ出す生ソース (左)
-  QTextBrowser* m_browser      = nullptr;
+  SafeLinks::SafeTextBrowser* m_browser      = nullptr;
   QLineEdit*    m_findEdit     = nullptr;
   QToolButton*  m_findPrevBtn  = nullptr;
   QToolButton*  m_findNextBtn  = nullptr;
