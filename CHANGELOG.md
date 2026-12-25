@@ -12,7 +12,7 @@ All notable changes to **farman** are documented in this file.
 
 ## [Unreleased]
 
-## [1.2.2] - 公開日未定
+## [1.2.2] - 2026-12-25
 
 ### Security
 
