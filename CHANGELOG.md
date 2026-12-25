@@ -18,6 +18,7 @@ All notable changes to **farman** are documented in this file.
 
 - Markdown ビュアー・リリースノート・新機能の表示で、文書のフォルダの外 (絶対パス、
   `file:`、共有フォルダなど) を指す画像を読みに行くことがある問題を修正
+  ([GHSA-qg37-jxgm-8xhm])
 
 ## [1.2.1] - 2026-12-22
 
@@ -451,3 +452,4 @@ All notable changes to **farman** are documented in this file.
 [GHSA-5qmj-m4xr-f4v5]: https://github.com/mashsoft-jp/farman/security/advisories/GHSA-5qmj-m4xr-f4v5
 [GHSA-7x88-5qjf-c2rm]: https://github.com/mashsoft-jp/farman/security/advisories/GHSA-7x88-5qjf-c2rm
 [GHSA-4vwg-q3r3-rpg3]: https://github.com/mashsoft-jp/farman/security/advisories/GHSA-4vwg-q3r3-rpg3
+[GHSA-qg37-jxgm-8xhm]: https://github.com/mashsoft-jp/farman/security/advisories/GHSA-qg37-jxgm-8xhm
